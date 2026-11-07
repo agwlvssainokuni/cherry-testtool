@@ -59,7 +59,14 @@ test('Home→Stubconfig: 登録・スタブ効果・クリア', async ({ page, r
   expect(await stubbedResponse.text()).toBe('9999')
 
   await page.getByTestId('stubconfig-clear-button').click()
+  // 結果欄には1回目の登録結果('true')が残っているため、表示ではなく解除リクエストの応答を待つ
+  const clearResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith('/testtool/stubconfig/put'),
+  )
   await page.getByTestId('stubconfig-register-button').click()
+  const clearResponse = await clearResponsePromise
+  expect(clearResponse.ok()).toBeTruthy()
+  expect(await clearResponse.text()).toBe('true')
   await expect(page.getByTestId('stubconfig-result-textarea')).toContainText('true')
 
   const restoredResponse = await request.get(`${DEMO_URL}/api/sample/stubbed1/int?p1=1030&p2=204`)
