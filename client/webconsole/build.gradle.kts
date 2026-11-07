@@ -3,7 +3,7 @@ import org.gradle.internal.os.OperatingSystem
 plugins {
     java
     id("io.spring.dependency-management") version "1.1.7"
-    id("org.springframework.boot") version "4.1.0"
+    id("org.springframework.boot") version "4.1.2"
 }
 
 java {
@@ -34,8 +34,8 @@ repositories { mavenCentral() }
 
 dependencyManagement {
     imports {
-        mavenBom("org.springframework.boot:spring-boot-dependencies:4.1.0")
-        mavenBom("org.springframework.cloud:spring-cloud-dependencies:2025.1.2")
+        mavenBom("org.springframework.boot:spring-boot-dependencies:4.1.2")
+        mavenBom("org.springframework.cloud:spring-cloud-dependencies:2025.1.4")
     }
 }
 

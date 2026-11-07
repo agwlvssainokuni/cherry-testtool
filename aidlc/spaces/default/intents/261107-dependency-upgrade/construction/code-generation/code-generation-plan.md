@@ -67,22 +67,22 @@ e2e(`npm outdated` で確認):
 
 ## 手順
 
-- [ ] Step 1: 更新前の基準を記録する(NFR1)。`./gradlew build`、`npm --prefix client/webconsole/frontend run test`、`npm --prefix client/webconsole/frontend run lint` を実行し、テスト件数と成否を `code-summary.md` に書く。e2e は Build and Test で実行する。
-- [ ] Step 2: テストランナーを確認する。Gradle の test タスク、frontend の Vitest、e2e の Playwright の設定がそのまま動くことを確かめ、使うコマンドを `unit-test-instructions.md` のとおりに固める。
-- [ ] Step 3: Gradle wrapper を 9.9.0 にする(FR1.1)。`./gradlew wrapper --gradle-version 9.9.0` を2回実行し、`gradle-wrapper.properties`、`gradlew`、`gradlew.bat`、`gradle-wrapper.jar` を作り直す。`distributionSha256Sum` を使っている場合は、その値も更新する。
-- [ ] Step 4: Spring Boot のプラグインと BOM を 4.1.2 にする(FR1.2、FR2.1)。対象は `lib/`、`demo/`、`client/cli/`、`client/webconsole/` の `build.gradle.kts`。dependency-management 1.1.7 はそのまま(FR1.3)。
-- [ ] Step 5: Spring Cloud BOM を 2025.1.4 にする(FR2.2)。対象は `client/webconsole/build.gradle.kts`。
-- [ ] Step 6: ルート `build.gradle.kts` の `subprojects` でまとめている版を更新する(FR2.3、FR2.4)。jspecify は 1.0.1、GraalVM js と js-scriptengine は 25.5.5.0.3、picocli は 4.7.7 のまま。BOM が管理している依存には版を書かない。
-- [ ] Step 7: Java 側をビルドしてテストする(FR8、NFR1)。`./gradlew build -x npmInstall -x npmBuild` か、frontend を含めた `./gradlew build` を実行する。非推奨 API や破壊的な変更が出たら直す。Java toolchain は 25 のまま変えない。
-- [ ] Step 8: make-you-chic-ui を d112795 に進める(FR6.1)。`git -C client/webconsole/frontend/vendor/make-you-chic-ui fetch origin` のあと `git -C client/webconsole/frontend/vendor/make-you-chic-ui checkout d112795` を実行し、superproject 側の submodule 参照を更新する。
-- [ ] Step 9: frontend の npm 依存を、上の表のとおりに更新する(FR3.1、FR6.3)。`package.json` の指定を書き換え、`npm --prefix client/webconsole/frontend install` で `package-lock.json` を作り直す(FR3.2)。react / react-dom が make-you-chic-ui の peerDependencies に収まっていることも確かめる。
-- [ ] Step 10: メジャー更新に合わせて frontend を直す(FR3.3)。Vitest 5、jsdom 31、Stylelint 18 / stylelint-config-standard 41 の移行内容を確かめ、`vitest.config.ts`、`vite.config.ts`、`.stylelintrc*`、`eslint.config.*`、テストのセットアップ、ソースを必要な分だけ直す。`dedupe: ['react','react-dom']` は残す。
-- [ ] Step 11: make-you-chic-ui と frontend を作り直して検証する(FR6.2、NFR1)。`./gradlew :client:webconsole:vendorInstall :client:webconsole:vendorBuild` のあと、frontend の `npm run build`、`npm run test`、`npm run lint` を実行し、すべて成功させる。
-- [ ] Step 12: e2e の npm 依存を、上の表のとおりに更新する(FR4.1)。`npm --prefix e2e install` で `package-lock.json` を作り直す(FR4.2)。Playwright のブラウザは `npx --prefix e2e playwright install` で更新する。
-- [ ] Step 13: GitHub Actions を更新する(FR7.1、FR7.2)。`.github/workflows/e2e.yml` の `actions/setup-java@v5` を `@v6` にする。他の actions は v7 のまま。Java 25 / temurin も変えない。v6 で入力名が変わっていれば合わせる。
-- [ ] Step 14: README を直す(FR9.1、FR9.2)。`README.md` と `lib/README.md` の版の表記(Spring Boot 4.1.2、jspecify 1.0.1、GraalVM JS 25.5.5.0.3 など)を更新する。「Material-UI」は make-you-chic-ui にする。「Node.js 18以上」は、更新後の Vite(`^20.19.0 || >=22.12.0`)、Vitest、jsdom などの `engines` のうち最も厳しい条件にする。
-- [ ] Step 15: 全体の回帰を確認する(NFR1、NFR2、NFR3)。`./gradlew clean build` を実行し、frontend の test と lint を再実行し、Step 1 の基準と比べる。frontend と e2e で `npm audit --audit-level=high` を実行し、high 以上の脆弱性が新しく増えていないことを確かめる。
-- [ ] Step 16: `code-summary.md` と `traceability.json` を書く。FR5 は Deferred にする。
+- [x] Step 1: 更新前の基準を記録する(NFR1)。`./gradlew build`、`npm --prefix client/webconsole/frontend run test`、`npm --prefix client/webconsole/frontend run lint` を実行し、テスト件数と成否を `code-summary.md` に書く。e2e は Build and Test で実行する。
+- [x] Step 2: テストランナーを確認する。Gradle の test タスク、frontend の Vitest、e2e の Playwright の設定がそのまま動くことを確かめ、使うコマンドを `unit-test-instructions.md` のとおりに固める。
+- [x] Step 3: Gradle wrapper を 9.9.0 にする(FR1.1)。`./gradlew wrapper --gradle-version 9.9.0` を2回実行し、`gradle-wrapper.properties`、`gradlew`、`gradlew.bat`、`gradle-wrapper.jar` を作り直す。`distributionSha256Sum` を使っている場合は、その値も更新する。
+- [x] Step 4: Spring Boot のプラグインと BOM を 4.1.2 にする(FR1.2、FR2.1)。対象は `lib/`、`demo/`、`client/cli/`、`client/webconsole/` の `build.gradle.kts`。dependency-management 1.1.7 はそのまま(FR1.3)。
+- [x] Step 5: Spring Cloud BOM を 2025.1.4 にする(FR2.2)。対象は `client/webconsole/build.gradle.kts`。
+- [x] Step 6: ルート `build.gradle.kts` の `subprojects` でまとめている版を更新する(FR2.3、FR2.4)。jspecify は 1.0.1、GraalVM js と js-scriptengine は 25.5.5.0.3、picocli は 4.7.7 のまま。BOM が管理している依存には版を書かない。
+- [x] Step 7: Java 側をビルドしてテストする(FR8、NFR1)。`./gradlew build -x npmInstall -x npmBuild` か、frontend を含めた `./gradlew build` を実行する。非推奨 API や破壊的な変更が出たら直す。Java toolchain は 25 のまま変えない。
+- [x] Step 8: make-you-chic-ui を d112795 に進める(FR6.1)。`git -C client/webconsole/frontend/vendor/make-you-chic-ui fetch origin` のあと `git -C client/webconsole/frontend/vendor/make-you-chic-ui checkout d112795` を実行し、superproject 側の submodule 参照を更新する。
+- [x] Step 9: frontend の npm 依存を、上の表のとおりに更新する(FR3.1、FR6.3)。`package.json` の指定を書き換え、`npm --prefix client/webconsole/frontend install` で `package-lock.json` を作り直す(FR3.2)。react / react-dom が make-you-chic-ui の peerDependencies に収まっていることも確かめる。
+- [x] Step 10: メジャー更新に合わせて frontend を直す(FR3.3)。Vitest 5、jsdom 31、Stylelint 18 / stylelint-config-standard 41 の移行内容を確かめ、`vitest.config.ts`、`vite.config.ts`、`.stylelintrc*`、`eslint.config.*`、テストのセットアップ、ソースを必要な分だけ直す。`dedupe: ['react','react-dom']` は残す。
+- [x] Step 11: make-you-chic-ui と frontend を作り直して検証する(FR6.2、NFR1)。`./gradlew :client:webconsole:vendorInstall :client:webconsole:vendorBuild` のあと、frontend の `npm run build`、`npm run test`、`npm run lint` を実行し、すべて成功させる。
+- [x] Step 12: e2e の npm 依存を、上の表のとおりに更新する(FR4.1)。`npm --prefix e2e install` で `package-lock.json` を作り直す(FR4.2)。Playwright のブラウザは `npx --prefix e2e playwright install` で更新する。
+- [x] Step 13: GitHub Actions を更新する(FR7.1、FR7.2)。`.github/workflows/e2e.yml` の `actions/setup-java@v5` を `@v6` にする。他の actions は v7 のまま。Java 25 / temurin も変えない。v6 で入力名が変わっていれば合わせる。
+- [x] Step 14: README を直す(FR9.1、FR9.2)。`README.md` と `lib/README.md` の版の表記(Spring Boot 4.1.2、jspecify 1.0.1、GraalVM JS 25.5.5.0.3 など)を更新する。「Material-UI」は make-you-chic-ui にする。「Node.js 18以上」は、更新後の Vite(`^20.19.0 || >=22.12.0`)、Vitest、jsdom などの `engines` のうち最も厳しい条件にする。
+- [x] Step 15: 全体の回帰を確認する(NFR1、NFR2、NFR3)。`./gradlew clean build` を実行し、frontend の test と lint を再実行し、Step 1 の基準と比べる。frontend と e2e で `npm audit --audit-level=high` を実行し、high 以上の脆弱性が新しく増えていないことを確かめる。
+- [x] Step 16: `code-summary.md` と `traceability.json` を書く。FR5 は Deferred にする。
 
 ## テストの方針
 

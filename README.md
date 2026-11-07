@@ -50,8 +50,8 @@ cherry-testtool/              # rootProject。全サブプロジェクト共通�
 
 ## 技術スタック
 
-- **バックエンド**: Java 25、Spring Boot 4.1.0、Spring AOP、GraalVM JavaScript
-- **フロントエンド**: React 19、TypeScript、Vite、Material-UI
+- **バックエンド**: Java 25、Spring Boot 4.1.2、Spring AOP、GraalVM JavaScript 25.5.5.0.3
+- **フロントエンド**: React 19、TypeScript、Vite、make-you-chic-ui
 - **ビルドツール**: Gradle(Java側)、npm(フロントエンド側)
 - **テスト**: JUnit 5、Mockito、Hamcrest
 
@@ -60,7 +60,7 @@ cherry-testtool/              # rootProject。全サブプロジェクト共通�
 ### 前提条件
 
 - Java 25以上
-- Node.js 18以上
+- Node.js 22.22.2以上の22系、24.15.0以上の24系、または26以上(jsdom・Stylelintの`engines`による。23系・25系は対象外)
 - npm
 
 ### ビルド

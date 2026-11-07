@@ -13,9 +13,9 @@ subprojects {
     plugins.withId("io.spring.dependency-management") {
         configure<DependencyManagementExtension> {
             dependencies {
-                dependency("org.jspecify:jspecify:1.0.0")
-                dependency("org.graalvm.js:js:25.2.4")
-                dependency("org.graalvm.js:js-scriptengine:25.2.4")
+                dependency("org.jspecify:jspecify:1.0.1")
+                dependency("org.graalvm.js:js:25.5.5.0.3")
+                dependency("org.graalvm.js:js-scriptengine:25.5.5.0.3")
                 dependency("info.picocli:picocli-spring-boot-starter:4.7.7")
             }
         }

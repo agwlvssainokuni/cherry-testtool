@@ -15,7 +15,7 @@
 
 - Gradle Wrapperで管理されたプロジェクトであること
 - Java 25以上
-- Spring Boot 4.1.0系のBOM(`org.springframework.boot:spring-boot-dependencies:4.1.0`)をimportしていること。バージョンがずれると、`lib`が内部で使用しているSpring APIとの不整合が実行時エラーとして現れる恐れがある
+- Spring Boot 4.1系のBOM(`org.springframework.boot:spring-boot-dependencies:4.1.2`)をimportしていること。バージョンがずれると、`lib`が内部で使用しているSpring APIとの不整合が実行時エラーとして現れる恐れがある
 
 ## 手順
 
@@ -50,7 +50,7 @@ dependencies {
     // lib本体
     implementation(files("libs/cherry-testtool-core.jar"))
 
-    // Spring Boot 4.1.0のBOMで管理されるためバージョン省略可
+    // Spring Boot 4.1.2のBOMで管理されるためバージョン省略可
     // (消費側が同BOMをimportしていることが前提)
     implementation("org.springframework.boot:spring-boot-starter")
     implementation("org.springframework.boot:spring-boot-starter-json")
@@ -61,9 +61,9 @@ dependencies {
     implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
 
     // Spring Boot BOM対象外のためバージョン明記が必要
-    implementation("org.jspecify:jspecify:1.0.0")
-    runtimeOnly("org.graalvm.js:js:25.2.4")
-    runtimeOnly("org.graalvm.js:js-scriptengine:25.2.4")
+    implementation("org.jspecify:jspecify:1.0.1")
+    runtimeOnly("org.graalvm.js:js:25.5.5.0.3")
+    runtimeOnly("org.graalvm.js:js-scriptengine:25.5.5.0.3")
 }
 ```
 
