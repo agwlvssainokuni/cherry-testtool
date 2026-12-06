@@ -19,12 +19,12 @@
 
 ### Step 1: 構成の確認（本体変更なし）
 
-- [ ] 対象モジュール（`:lib`、`:client:cli`、`:client:webconsole`）のテスト構成と、変更しないこと（各 `src/main`）を確認する。
+- [x] 対象モジュール（`:lib`、`:client:cli`、`:client:webconsole`）のテスト構成と、変更しないこと（各 `src/main`）を確認する。
   - 追跡: NFR2、C1
 
 ### Step 2: テストランナーの確認とベースライン実行
 
-- [ ] 既存のテストランナー（JUnit Platform、Gradle の `test` タスク）が動くことを確認し、補強前のベースラインを記録する。
+- [x] 既存のテストランナー（JUnit Platform、Gradle の `test` タスク）が動くことを確認し、補強前のベースラインを記録する。
   - コマンド: `./gradlew :lib:test :client:cli:test :client:webconsole:test`
   - 記録: テスト件数・成功・失敗・スキップ（`code-summary.md` に記載）。補強後の比較に使う。
   - 注意: `:client:webconsole:test` は `processResources` 経由で frontend の npm ビルドを伴う（既存の構成どおり）。
@@ -32,26 +32,26 @@
 
 ### Step 3: lib `ReflectionResolver` のオーバーロード順序テスト（業務ロジック層）
 
-- [ ] `lib/src/test/java/cherry/testtool/reflect/ReflectionResolverTest.java` に追加する。
+- [x] `lib/src/test/java/cherry/testtool/reflect/ReflectionResolverTest.java` に追加する。
   - FR2.1: `resolveMethod(ToolTester.class, "toBeInvoked6")` の並びが `(int, int)` → `(long, long)` であること（各要素のパラメータ型を検証）。
   - FR2.2: `resolveMethod(ToolTester.class, "toBeStubbed1")` の並びが `(BigDecimal, BigDecimal)` → `(Integer, Integer)` であること。
   - FR2.3: 存在しないメソッド名で空リストが返ること。
-- [ ] `./gradlew :lib:test --tests 'cherry.testtool.reflect.ReflectionResolverTest'` を実行し、成功を確認する。
+- [x] `./gradlew :lib:test --tests 'cherry.testtool.reflect.ReflectionResolverTest'` を実行し、成功を確認する。
 
 ### Step 4: lib `InvokerService` の固定インデックス化と異常系テスト（業務ロジック層）
 
-- [ ] `lib/src/test/java/cherry/testtool/invoker/InvokerServiceTest.java` を変更する。
+- [x] `lib/src/test/java/cherry/testtool/invoker/InvokerServiceTest.java` を変更する。
   - FR2.4: `testMethodIndex` と `testInvoke_NORMAL3_MultiMethod` の、戻り値型を見てインデックスを決める分岐を、Step 3 で保証した固定インデックス（0 = int 版、1 = long 版）に置き換える。入力と期待値は変えない。
   - FR4.1: 名前解決版で存在しないクラス名 → 例外情報YAMLの `type` が `java.lang.ClassNotFoundException`。
   - FR4.2: 名前解決版で `toBeInvoked3` に `[null, null]` を渡す → 呼出し先の `NullPointerException` が原因例外として例外情報YAMLに返る（`type` が `java.lang.NullPointerException`）。
   - FR4.3: 名前解決版で評価エラーとなるスクリプト（構文エラー）→ 例外を送出せず、例外情報YAMLが返る（`type` は実行時の値を確認して固定する。想定は `javax.script.ScriptException`）。
   - FR4.4: 名前解決版で `methodIndex` が候補数以上 → `type` が `java.lang.NoSuchMethodException`。
   - FR4.5: Method 直接版で呼出し先が例外 → `IllegalStateException` が送出され、原因が `InvocationTargetException` であること。
-- [ ] `./gradlew :lib:test --tests 'cherry.testtool.invoker.InvokerServiceTest'` を実行し、成功を確認する。
+- [x] `./gradlew :lib:test --tests 'cherry.testtool.invoker.InvokerServiceTest'` を実行し、成功を確認する。
 
 ### Step 5: lib `StubConfigLoader` のテスト新設（データアクセス層）
 
-- [ ] `lib/src/test/java/cherry/testtool/stub/StubConfigLoaderTest.java` を新設する。
+- [x] `lib/src/test/java/cherry/testtool/stub/StubConfigLoaderTest.java` を新設する。
   - 構成: 既存の lib テストと同じ `@SpringBootTest(classes = {TesttoolAutoConfiguration.class, ToolTester.class, TraceAspect.class})` で `StubConfigLoader`・`StubRepository` を取得する。`@AfterEach` で全登録を解除する。
   - テスト用ファイル: `@TempDir` に「ディレクトリ名 = `cherry.testtool.ToolTester`」のスクリプトファイルをテストごとに作る（ケースごとに独立させるため）。
   - FR1.1: `toBeStubbed1.js` → インデックス0（`(BigDecimal, BigDecimal)`）に登録される。
@@ -61,11 +61,11 @@
   - FR1.5: 存在しないメソッド名のファイルと、インデックス範囲外（`toBeStubbed1.9.js`）のファイルはスキップされ、他は登録される。
   - FR1.6: 拡張子が違うファイル（例: `toBeInvoked0.txt`）は無視され、サブディレクトリ内のファイルも登録される。
   - FR1.7: `toBeStubbed1.bad.js` → `NumberFormatException` が送出される（今の挙動の固定）。
-- [ ] `./gradlew :lib:test --tests 'cherry.testtool.stub.StubConfigLoaderTest'` を実行し、成功を確認する。
+- [x] `./gradlew :lib:test --tests 'cherry.testtool.stub.StubConfigLoaderTest'` を実行し、成功を確認する。
 
 ### Step 6: lib `TesttoolController` の応答本文・異常系テスト（API層）
 
-- [ ] `lib/src/test/java/cherry/testtool/web/TesttoolControllerTest.java` に追加・変更する（依存サービスは既存どおり `@MockitoBean`）。
+- [x] `lib/src/test/java/cherry/testtool/web/TesttoolControllerTest.java` に追加・変更する（依存サービスは既存どおり `@MockitoBean`）。
   - FR3.1: `stubconfig/get` 登録済み → 本文が `[script, engine, 評価結果YAML]` の3要素（JSON 配列の各要素を検証）。
   - FR3.2: `stubconfig/get` 未登録 → 空文字3要素。
   - FR3.3: `stubconfig/get` クラス未検出（`ClassNotFoundException` を投げるモック）→ `["", "", 例外メッセージ]`。
@@ -78,27 +78,27 @@
   - FR3.10: `stubconfig/list` の本文がシグネチャ一覧であり、className 指定時に他クラスのメソッドが除外される。
   - FR3.11: `resolve/method` の本文がシグネチャ一覧、クラス未検出で空配列。
   - FR3.12: `resolve/bean` クラス未検出で空配列。
-- [ ] `./gradlew :lib:test --tests 'cherry.testtool.web.TesttoolControllerTest'` を実行し、成功を確認する。
+- [x] `./gradlew :lib:test --tests 'cherry.testtool.web.TesttoolControllerTest'` を実行し、成功を確認する。
 
 ### Step 7: cli `StubConfigService` の送信内容テスト（API クライアント層）
 
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java` を強める。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java` を強める。
   - FR6.1: `registerAll` の put リクエストで、className = `cherry.testtool.demo.SampleService`、methodName = `toBeStubbed1`、methodIndex = `0`、script = ファイル内容、engine = 空文字であることを `MockRestServiceServer` の照合（クエリまたはフォームの各パラメータ）で検証する。
   - FR6.2: `clearAll` の put リクエストで script が空文字であることを検証する。
   - FR6.3: `showAll` の get リクエストで className・methodName・methodIndex を検証する。
   - 既存テスト名と検証内容のずれ（テスト名は「送信内容を確認」なのに未検証）を解消する。
-- [ ] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.StubConfigServiceTest'` を実行し、成功を確認する。
+- [x] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.StubConfigServiceTest'` を実行し、成功を確認する。
 
 ### Step 8: webconsole のテスト用依存に WireMock を追加（ビルド設定）
 
-- [ ] `client/webconsole/build.gradle.kts` の `dependencies` に、WireMock を `testImplementation` として追加する。
+- [x] `client/webconsole/build.gradle.kts` の `dependencies` に、WireMock を `testImplementation` として追加する。
   - アーティファクト: Jetty・Jackson など Spring Boot 4 の依存と衝突しにくい shaded 版の `org.wiremock:wiremock-standalone` を第一候補とする（C3、A1）。バージョンは Maven Central の最新安定版を確認して固定する。
   - 衝突や起動不良が出た場合は、原因と選んだ代替を `code-summary.md` に記録する。
   - 追跡: C3、A1、NFR4
 
 ### Step 9: webconsole `GatewayRouteConfig` のテスト新設（API層）
 
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/GatewayRouteConfigTest.java` を新設する。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/GatewayRouteConfigTest.java` を新設する。
   - 構成: WireMock をランダムポートで起動し、`backend.uri` をその URL に向ける（`@DynamicPropertySource` 等）。認証ユーザーは未設定（認証なし）。
   - APIキーの有無で設定が変わるため、APIキーありの検証はネストクラスまたは別テストクラスに分ける。
   - FR5.1: `/testtool/**` のリクエストが backend に転送され、backend の応答（ステータスと本文）が返る。
@@ -108,21 +108,21 @@
   - FR5.5: APIキー設定時、クライアントが同名ヘッダに別の値を送っても、backend には設定値が届く。
   - FR5.6: 応答にセキュリティヘッダ7種が付く。
   - FR5.7: backend の応答に重複した `Vary` 値があるとき、重複が取り除かれる。
-- [ ] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.GatewayRouteConfigTest'` を実行し、成功を確認する。
+- [x] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.GatewayRouteConfigTest'` を実行し、成功を確認する。
 
 ### Step 10: webconsole `WebSecurityConfig` の認証テスト補強（設定・セキュリティ層）
 
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigBcryptTest.java` を新設する。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigBcryptTest.java` を新設する。
   - FR7.1: `{bcrypt}` 付きハッシュ（テスト内の固定値。パスワードはテスト専用のダミー値）で設定し、正しいパスワードで 200、誤ったパスワードで 401。
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java` に追加する（backend は WireMock に向ける）。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java` に追加する（backend は WireMock に向ける）。
   - FR7.2: `/testtool/**` に認証ヘッダなし → 401。
   - FR7.3: `/testtool/**` に正しい認証情報 → 401 にならず、backend へ転送される。
-- [ ] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.WebSecurityConfig*'` を実行し、成功を確認する。
+- [x] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.WebSecurityConfig*'` を実行し、成功を確認する。
 
 ### Step 11: 対象モジュールのテスト全体の実行
 
-- [ ] `./gradlew :lib:test :client:cli:test :client:webconsole:test` を実行し、Step 2 のベースラインと比べて既存テストを含めすべて成功していることを確認する（NFR1）。
-- [ ] 補強対象の各クラスで、正常系1件以上と異常系・境界2件以上がそろっていることを確認する（NFR3）。
+- [x] `./gradlew :lib:test :client:cli:test :client:webconsole:test` を実行し、Step 2 のベースラインと比べて既存テストを含めすべて成功していることを確認する（NFR1）。
+- [x] 補強対象の各クラスで、正常系1件以上と異常系・境界2件以上がそろっていることを確認する（NFR3）。
 
 ### Step 12: PCL の更新（ドキュメント）
 

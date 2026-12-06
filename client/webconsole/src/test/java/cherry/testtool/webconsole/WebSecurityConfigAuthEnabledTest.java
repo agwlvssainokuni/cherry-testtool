@@ -16,16 +16,31 @@
 
 package cherry.testtool.webconsole;
 
+import com.github.tomakehurst.wiremock.WireMockServer;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -33,6 +48,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * {@link WebSecurityConfig}がBasic認証を有効化し、認証ヘッダ無し・誤ったパスワードを拒否、
  * 正しい認証情報のみを許可することを検証する。複数ユーザーを登録し、いずれの認証情報でも
  * アクセスできることも合わせて検証する。
+ * <p>
+ * {@code /testtool/**}(backendへの転送対象)も認証の対象であり、認証を通過したリクエストだけが
+ * backend(WireMockのダミー)へ転送されることも検証する。
  */
 @SpringBootTest(properties = {
         "cherry.testtool.web.auth.users[0].username=testuser",
@@ -43,8 +61,58 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class WebSecurityConfigAuthEnabledTest {
 
+    /**
+     * {@code /testtool/**}の転送先となるダミーのbackend(ランダムポート)。
+     * 平文HTTP/2の無効化理由は{@link GatewayRouteConfigTest}を参照。
+     */
+    private static final WireMockServer BACKEND = startBackend();
+
     @Autowired
     private MockMvc mockMvc;
+
+    private static WireMockServer startBackend() {
+        var server = new WireMockServer(options().dynamicPort().http2PlainDisabled(true));
+        server.start();
+        return server;
+    }
+
+    @DynamicPropertySource
+    static void backendProperties(DynamicPropertyRegistry registry) {
+        registry.add("backend.uri", BACKEND::baseUrl);
+    }
+
+    @AfterAll
+    static void stopBackend() {
+        BACKEND.stop();
+    }
+
+    @BeforeEach
+    void resetBackend() {
+        BACKEND.resetAll();
+        BACKEND.stubFor(any(urlPathMatching("/testtool/.*"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "text/plain")
+                        .withBody("--- ok\n")));
+    }
+
+    @Test
+    void testTesttoolPath_NoAuthHeader_Returns401() throws Exception {
+        mockMvc.perform(post("/testtool/invoker/invoke"))
+                .andExpect(status().isUnauthorized());
+
+        BACKEND.verify(0, anyRequestedFor(anyUrl()));
+    }
+
+    @Test
+    void testTesttoolPath_CorrectCredentials_ForwardedToBackend() throws Exception {
+        mockMvc.perform(post("/testtool/invoker/invoke")
+                        .header("Authorization", basicAuthHeader("testuser", "testpass")))
+                .andExpect(status().isOk())
+                .andExpect(content().string("--- ok\n"));
+
+        BACKEND.verify(1, postRequestedFor(urlPathEqualTo("/testtool/invoker/invoke")));
+    }
 
     @Test
     void testNoAuthHeader_Returns401() throws Exception {
