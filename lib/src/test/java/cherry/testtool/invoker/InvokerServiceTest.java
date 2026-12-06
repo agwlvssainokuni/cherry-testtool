@@ -29,11 +29,16 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.dataformat.yaml.YAMLFactory;
 
+import javax.script.ScriptException;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = {TesttoolAutoConfiguration.class, ToolTester.class, TraceAspect.class})
@@ -106,20 +111,15 @@ public class InvokerServiceTest {
                                 """, ""));
     }
 
+    /**
+     * オーバーロードの並びは{@link ReflectionResolver}が保証する(0 = {@code int}版、1 = {@code long}版。
+     * {@code ReflectionResolverTest#testResolveMethod_OverloadOrder_Primitive}で固定)。
+     */
     @Test
     public void testMethodIndex() throws Exception {
         List<Method> list = resolver.resolveMethod(ToolTester.class, "toBeInvoked6");
-        int m0;
-        int m1;
-        if (list.get(0).getReturnType() == Long.TYPE) {
-            m0 = 0;
-            m1 = 1;
-        } else {
-            m0 = 1;
-            m1 = 0;
-        }
-        assertEquals("--- -1\n", invokerService.invoke(null, ToolTester.class, list.get(m0), "[1, 2]", ""));
-        assertEquals("--- 1\n", invokerService.invoke(null, ToolTester.class, list.get(m1), "[1, 2]", ""));
+        assertEquals("--- -1\n", invokerService.invoke(null, ToolTester.class, list.get(1), "[1, 2]", ""));
+        assertEquals("--- 1\n", invokerService.invoke(null, ToolTester.class, list.get(0), "[1, 2]", ""));
     }
 
     @Test
@@ -130,15 +130,15 @@ public class InvokerServiceTest {
                 invokerService.invoke("toolTester", ToolTester.class.getName(), "toBeInvoked2", 0, null, ""));
     }
 
+    /**
+     * methodIndexは{@link ReflectionResolver}の並び(0 = {@code int}版、1 = {@code long}版)で解釈される。
+     */
     @Test
     public void testInvoke_NORMAL3_MultiMethod() {
-        List<Method> list = resolver.resolveMethod(ToolTester.class, "toBeInvoked6");
-        int index0 = list.get(0).getReturnType() == Integer.TYPE ? 0 : 1;
         assertEquals("--- 333\n", invokerService.invoke("toolTester", ToolTester.class.getName(), "toBeInvoked6",
-                index0, "[123, 456]", ""));
-        int index1 = list.get(0).getReturnType() == Long.TYPE ? 0 : 1;
+                0, "[123, 456]", ""));
         assertEquals("--- -333\n", invokerService.invoke("toolTester", ToolTester.class.getName(), "toBeInvoked6",
-                index1, "[123, 456]", ""));
+                1, "[123, 456]", ""));
     }
 
     @Test
@@ -147,6 +147,59 @@ public class InvokerServiceTest {
                 "");
         Map<?, ?> map = objectMapper.readValue(result, Map.class);
         assertEquals("java.lang.NoSuchMethodException", map.get("type"));
+    }
+
+    @Test
+    public void testInvoke_ClassNotFound() {
+        String className = ToolTester.class.getName() + "NotExist";
+        String result = invokerService.invoke("toolTester", className, "toBeInvoked0", 0, null, "");
+        Map<?, ?> map = objectMapper.readValue(result, Map.class);
+        assertEquals("java.lang.ClassNotFoundException", map.get("type"));
+        assertEquals(className, map.get("message"));
+    }
+
+    /**
+     * 呼出し先メソッド内で発生した例外は、{@link InvocationTargetException}(原因に呼出し先の例外を内包)の
+     * 例外情報YAMLとして返る(呼出し元へは送出しない)。
+     */
+    @Test
+    public void testInvoke_TargetThrowsException() {
+        String result = invokerService.invoke("toolTester", ToolTester.class.getName(), "toBeInvoked3", 0,
+                "[null, null]", "");
+        Map<?, ?> map = objectMapper.readValue(result, Map.class);
+        assertEquals(InvocationTargetException.class.getName(), map.get("type"));
+        Map<?, ?> cause = (Map<?, ?>) map.get("cause");
+        assertEquals(NullPointerException.class.getName(), cause.get("type"));
+    }
+
+    @Test
+    public void testInvoke_ScriptError() {
+        String result = assertDoesNotThrow(() -> invokerService.invoke("toolTester", ToolTester.class.getName(),
+                "toBeInvoked1", 0, "[123, ", ""));
+        Map<?, ?> map = objectMapper.readValue(result, Map.class);
+        assertEquals(ScriptException.class.getName(), map.get("type"));
+    }
+
+    @Test
+    public void testInvoke_MethodIndexOutOfRange() {
+        String result = invokerService.invoke("toolTester", ToolTester.class.getName(), "toBeInvoked6", 2,
+                "[123, 456]", "");
+        Map<?, ?> map = objectMapper.readValue(result, Map.class);
+        assertEquals("java.lang.NoSuchMethodException", map.get("type"));
+        assertEquals(ToolTester.class.getName() + "#toBeInvoked6() not found", map.get("message"));
+    }
+
+    /**
+     * {@link Method}を直接渡す版は、呼出し先の例外を{@link IllegalStateException}で包んで送出する
+     * (原因は{@link InvocationTargetException}、さらにその原因が呼出し先の例外)。
+     */
+    @Test
+    public void testInvokeMethod_TargetThrowsException() {
+        List<Method> list = resolver.resolveMethod(ToolTester.class, "toBeInvoked3");
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> invokerService.invoke(null, ToolTester.class, list.get(0), "[null, null]", ""));
+        InvocationTargetException cause = assertInstanceOf(InvocationTargetException.class, ex.getCause());
+        assertInstanceOf(NullPointerException.class, cause.getCause());
     }
 
 }
