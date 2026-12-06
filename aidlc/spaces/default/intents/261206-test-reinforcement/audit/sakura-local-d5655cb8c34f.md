@@ -1158,3 +1158,83 @@
 **Context**: construction > code-generation > code-generation-plan.md
 
 ---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-06T14:04:03Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: code-generation
+**Next Stage**: build-and-test
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/code-generation-plan.md=not-run; required-sections@aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/unit-test-instructions.md=not-run; required-sections@aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/code-summary.md=not-run; required-sections@aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/traceability.json=not-run; traceability@aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/traceability.json=not-run
+**Open Decisions**: 0
+**Source Work**: found in a source change since the stage started
+**Question Id**: 1f6375af
+**Question Type**: gate
+**Question Chat**: 200cca7c-8fc3-4dc3-9b98-0dd64e42a79e
+**Question Shows**: sha256:2187d83dc08999dd00d052d51b3e233ae205f8aa48fd0e23c223bd2d9b0cad3b
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-06T14:04:28Z
+**Event**: HUMAN_TURN
+**Session**: 200cca7c-8fc3-4dc3-9b98-0dd64e42a79e
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: aab0489b
+**Open Questions**: 1f6375af
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/code-generation-questions.md","entries":{"Plan Approval":"88f68dbeb45e4210"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-06T14:04:29Z
+**Event**: QUESTION_REPLIED
+**Session**: 200cca7c-8fc3-4dc3-9b98-0dd64e42a79e
+**Question**: コード生成が完了しました。どう進めますか？
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-06T14:04:34Z
+**Event**: GATE_APPROVED
+**Stage**: code-generation
+**User Input**: Approve
+**Person Reply**: コミットする\nコミットする\nこまめにコミットお願いね。\nApprove
+**Message Id**: aab0489b
+**Message Ids**: b711edbd,cb9c5483,2a4a60b7,aab0489b
+**Brief Digest**: none
+**Source Work**: found in a source change since the stage started
+**Git Name**: agwlvssainokuni
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-06T14:04:34Z
+**Event**: STAGE_COMPLETED
+**Stage**: code-generation
+**Validation Basis**: {"graphContract":"sha256:ac0ef7ae03ae2fcfab9e2a94500d84c4fe00d00384d1f8dcff92c96b2e1f50de","inputs":[{"artifact":"requirements","contentHash":"sha256:4f937365cda45afcd18425554c2655b582ea06b4201f9d72e9989ec7443520d8","instanceCount":1,"presentCount":1,"producer":"requirements-analysis","required":true,"structureHash":"sha256:6550fbe78d4b394bdcb7d059102d88a407fa27c65614e58d9c0368a319f06019"},{"artifact":"unit-of-work","contentHash":"sha256:5c0902c5f0e835120fd5362ca07c8f2578338266d9cddcba3a54083d205c64d4","instanceCount":1,"presentCount":0,"producer":"units-generation","required":true,"structureHash":"sha256:5a4c3a64ff8f6b8dc749bb7f53c48868366544b720e8b82950d3bc33ea8062da"}],"outputs":[{"artifact":"code-generation-plan","contentHash":"sha256:90d36e1d7616d1d2d3f833e11ce77248e7b1490b9b5aaad0abfd00533bc15219","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:715b2cc15d8108013424f3c473c41c2810b151f5eb1735bc58f74905b528984e"},{"artifact":"code-summary","contentHash":"sha256:fb12b769135007874ff6685c98c464f55e6973422345f0447ee9bcdba270c2e9","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:ae862156e86de21e16ba38ed07e2153ba3532ef033d54266672a75b4754e93f5"},{"artifact":"traceability","contentHash":"sha256:9dd8bc428d0fa1bed21e9743a0855966ac5a180b2a6aef29b606f9c46cbe31f7","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:98f885e31b6ff086188eaab4145784ef1cab76417d9d649c5002b7509fa86e2a"},{"artifact":"unit-test-instructions","contentHash":"sha256:a921fdcdde05704a9c9f5e360ed9a3a1296e247e7f8ae6a93d7dabdd510fa5ed","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:c99480012945b33346642e3504cd1be9e6cb00d4fc2d1b80310ff83e1b86efcc"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Code Generation approved by gate
+**Tokens In**: 232
+**Tokens Out**: 142922
+**Cache Read**: 24998868
+**Cache Write**: 408485
+**Cost USD**: 10.29
+**By Model**: opus-5-5=10.29
+**By Agent**: main=3.54; aidlc-developer-agent=6.75
+**Tokens By Model**: opus-5-5=232/142.9k/25M/408.5k
+**Tokens By Agent**: main=44/36.5k/8.9M/128.3k; aidlc-developer-agent=188/106.4k/16.1M/280.2k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-06T14:04:34Z
+**Event**: STAGE_STARTED
+**Stage**: build-and-test
+**Agent**: aidlc-quality-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
