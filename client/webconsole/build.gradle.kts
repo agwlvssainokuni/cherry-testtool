@@ -49,6 +49,9 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     // Spring Boot 4.xでは@SpringBootTest等のWebスライステストがspring-boot-starter-webmvc-testへ分離されているため追加。
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    // GatewayRouteConfigのテストでダミーのbackendとして使う。Jetty・Jackson等をshadeしたstandalone版を選び、
+    // Spring Boot 4の依存(Jetty・Jackson等)との衝突を避ける(4.xはbetaのため3.x系の最新安定版に固定)。
+    testImplementation("org.wiremock:wiremock-standalone:3.13.2")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
