@@ -126,12 +126,12 @@
 
 ### Step 12: PCL の更新（ドキュメント）
 
-- [ ] FR8.1: 追加・変更したテストを、各PCLに列（`Cxx`）として追加し、◯・対応表・変換メモを更新する。
+- [x] FR8.1: 追加・変更したテストを、各PCLに列（`Cxx`）として追加し、◯・対応表・変換メモを更新する。
   - `docs/pcl/lib/StubConfigLoader.md`（新設）、`docs/pcl/lib/ReflectionResolver.md`、`docs/pcl/lib/InvokerService.md`、`docs/pcl/lib/TesttoolController.md`
   - `docs/pcl/client/cli/StubConfigService.md`
   - `docs/pcl/client/webconsole/GatewayRouteConfig.md`、`docs/pcl/client/webconsole/WebSecurityConfig.md`
-- [ ] FR8.2: `docs/pcl/README.md`、`docs/pcl/lib/README.md`、`docs/pcl/client/cli/README.md`、`docs/pcl/client/webconsole/README.md` の列数・優先度の表を補強後の状態に更新する。
-- [ ] FR8.3: 本体を変えずにテストで固定した気になる挙動（`StubConfigLoader` の `NumberFormatException` など）を、PCLの要確認事項に記録として残す。
+- [x] FR8.2: `docs/pcl/README.md`、`docs/pcl/lib/README.md`、`docs/pcl/client/cli/README.md`、`docs/pcl/client/webconsole/README.md` の列数・優先度の表を補強後の状態に更新する。
+- [x] FR8.3: 本体を変えずにテストで固定した気になる挙動（`StubConfigLoader` の `NumberFormatException` など）を、PCLの要確認事項に記録として残す。
 
 ### Step 13: 成果の記録
 
