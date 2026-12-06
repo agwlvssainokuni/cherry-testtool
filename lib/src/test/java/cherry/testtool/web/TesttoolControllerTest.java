@@ -22,16 +22,23 @@ import cherry.testtool.script.ScriptProcessor;
 import cherry.testtool.stub.StubConfig;
 import cherry.testtool.stub.StubRepository;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLFactory;
 
+import javax.script.ScriptException;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,6 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>
  * 各エンドポイントが対応するサービス(具象クラス)へ正しく委譲すること、
  * および統合後の共通パス({@code /testtool/resolve/**})が機能することを検証する(FR8)。
+ * 応答本文(JSON配列の各要素・文字列)と、クラス未検出・メソッド未検出・評価エラー時の応答も検証する。
  * <p>
  * {@code TestMain}廃止に伴い、当初想定していた{@code @WebMvcTest}+{@code @MockitoBean}方式が
  * 利用可能になったため採用する。{@code @WebMvcTest}と{@code @SpringBootApplication}は同一クラスへ
@@ -67,8 +75,27 @@ class TesttoolControllerTest {
     @MockitoBean
     private ScriptProcessor scriptProcessor;
 
+    private final ObjectMapper jsonMapper = new ObjectMapper();
+
+    private final ObjectMapper yamlMapper = new ObjectMapper(new YAMLFactory());
+
     private static Method dummyMethod() throws NoSuchMethodException {
         return Object.class.getMethod("toString");
+    }
+
+    private static Method secondDummyMethod() throws NoSuchMethodException {
+        return Object.class.getMethod("hashCode");
+    }
+
+    private List<?> postForList(String path, String... params) throws Exception {
+        var request = post(path);
+        for (int i = 0; i + 1 < params.length; i += 2) {
+            request = request.param(params[i], params[i + 1]);
+        }
+        var body = mockMvc.perform(request)
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return jsonMapper.readValue(body, List.class);
     }
 
     @Test
@@ -94,11 +121,14 @@ class TesttoolControllerTest {
                         .param("className", "Foo")
                         .param("methodName", "bar")
                         .param("script", "1")
-                        .param("engine", ""))
+                        .param("engine", "graal.js"))
                 .andExpect(status().isOk())
                 .andExpect(content().string("true"));
 
-        verify(stubRepository).put(eq(method), any(StubConfig.class));
+        var captor = ArgumentCaptor.forClass(StubConfig.class);
+        verify(stubRepository).put(eq(method), captor.capture());
+        assertEquals("1", captor.getValue().script());
+        assertEquals("graal.js", captor.getValue().engine());
     }
 
     @Test
@@ -118,25 +148,146 @@ class TesttoolControllerTest {
     }
 
     @Test
+    void testPutStubConfig_MethodNotFound() throws Exception {
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of());
+
+        mockMvc.perform(post("/testtool/stubconfig/put")
+                        .param("className", "Foo")
+                        .param("methodName", "bar")
+                        .param("script", "1")
+                        .param("engine", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string("false"));
+
+        verify(stubRepository, never()).put(any(), any());
+        verify(stubRepository, never()).clear(any());
+    }
+
+    @Test
+    void testPutStubConfig_ClassNotFound() throws Exception {
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenThrow(new ClassNotFoundException("Foo"));
+
+        mockMvc.perform(post("/testtool/stubconfig/put")
+                        .param("className", "Foo")
+                        .param("methodName", "bar")
+                        .param("script", "1")
+                        .param("engine", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Foo"));
+
+        verify(stubRepository, never()).put(any(), any());
+        verify(stubRepository, never()).clear(any());
+    }
+
+    @Test
+    void testPutStubConfig_MethodIndex() throws Exception {
+        var method0 = dummyMethod();
+        var method1 = secondDummyMethod();
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of(method0, method1));
+
+        mockMvc.perform(post("/testtool/stubconfig/put")
+                        .param("className", "Foo")
+                        .param("methodName", "bar")
+                        .param("methodIndex", "1")
+                        .param("script", "2")
+                        .param("engine", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string("true"));
+
+        verify(stubRepository).put(eq(method1), any(StubConfig.class));
+        verify(stubRepository, never()).put(eq(method0), any(StubConfig.class));
+    }
+
+    @Test
     void testGetStubConfig() throws Exception {
         var method = dummyMethod();
         when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of(method));
         when(stubRepository.get(method)).thenReturn(new StubConfig("1", ""));
         when(scriptProcessor.eval("1", "")).thenReturn(1);
 
-        mockMvc.perform(post("/testtool/stubconfig/get")
-                        .param("className", "Foo")
-                        .param("methodName", "bar"))
-                .andExpect(status().isOk());
+        var list = postForList("/testtool/stubconfig/get", "className", "Foo", "methodName", "bar");
+
+        assertEquals(List.of("1", "", "--- 1\n"), list);
+    }
+
+    @Test
+    void testGetStubConfig_NotRegistered() throws Exception {
+        var method = dummyMethod();
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of(method));
+        when(stubRepository.get(method)).thenReturn(null);
+
+        var list = postForList("/testtool/stubconfig/get", "className", "Foo", "methodName", "bar");
+
+        assertEquals(List.of("", "", ""), list);
+    }
+
+    @Test
+    void testGetStubConfig_ClassNotFound() throws Exception {
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenThrow(new ClassNotFoundException("Foo"));
+
+        var list = postForList("/testtool/stubconfig/get", "className", "Foo", "methodName", "bar");
+
+        assertEquals(List.of("", "", "Foo"), list);
+    }
+
+    @Test
+    void testGetStubConfig_MethodNotFound() throws Exception {
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of());
+
+        var list = postForList("/testtool/stubconfig/get", "className", "Foo", "methodName", "bar");
+
+        assertEquals(List.of("", "", ""), list);
+    }
+
+    @Test
+    void testGetStubConfig_ScriptError() throws Exception {
+        var method = dummyMethod();
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of(method));
+        when(stubRepository.get(method)).thenReturn(new StubConfig("bad(", "graal.js"));
+        when(scriptProcessor.eval("bad(", "graal.js")).thenThrow(new ScriptException("syntax error"));
+
+        var list = postForList("/testtool/stubconfig/get", "className", "Foo", "methodName", "bar");
+
+        assertEquals(3, list.size());
+        assertEquals("bad(", list.get(0));
+        assertEquals("graal.js", list.get(1));
+        Map<?, ?> error = yamlMapper.readValue((String) list.get(2), Map.class);
+        assertEquals(ScriptException.class.getName(), error.get("type"));
+        assertEquals("syntax error", error.get("message"));
+    }
+
+    @Test
+    void testGetStubConfig_MethodIndex() throws Exception {
+        var method0 = dummyMethod();
+        var method1 = secondDummyMethod();
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of(method0, method1));
+        when(stubRepository.get(method1)).thenReturn(new StubConfig("2", ""));
+        when(scriptProcessor.eval("2", "")).thenReturn(2);
+
+        var list = postForList("/testtool/stubconfig/get",
+                "className", "Foo", "methodName", "bar", "methodIndex", "1");
+
+        assertEquals(List.of("2", "", "--- 2\n"), list);
     }
 
     @Test
     void testGetStubbedMethod() throws Exception {
         when(stubRepository.getStubbedMethod()).thenReturn(List.of(dummyMethod()));
 
-        mockMvc.perform(post("/testtool/stubconfig/list")
-                        .param("className", ""))
-                .andExpect(status().isOk());
+        var list = postForList("/testtool/stubconfig/list", "className", "");
+
+        assertEquals(List.of("java.lang.Object.toString()"), list);
+    }
+
+    @Test
+    void testGetStubbedMethod_FilterByClassName() throws Exception {
+        when(stubRepository.getStubbedMethod()).thenReturn(List.of(
+                dummyMethod(),
+                String.class.getMethod("indexOf", String.class)));
+
+        var list = postForList("/testtool/stubconfig/list", "className", "java.lang.String");
+
+        assertEquals(List.of("java.lang.String.indexOf(java.lang.String)"), list);
     }
 
     @Test
@@ -150,13 +301,32 @@ class TesttoolControllerTest {
     }
 
     @Test
-    void testResolveMethod() throws Exception {
-        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of(dummyMethod()));
+    void testResolveBeanName_ClassNotFound() throws Exception {
+        when(reflectionResolver.resolveBeanName("Foo")).thenThrow(new ClassNotFoundException("Foo"));
 
-        mockMvc.perform(post("/testtool/resolve/method")
-                        .param("className", "Foo")
-                        .param("methodName", "bar"))
-                .andExpect(status().isOk());
+        var list = postForList("/testtool/resolve/bean", "className", "Foo");
+
+        assertEquals(List.of(), list);
+    }
+
+    @Test
+    void testResolveMethod() throws Exception {
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenReturn(List.of(
+                String.class.getMethod("indexOf", String.class),
+                String.class.getMethod("indexOf", int.class)));
+
+        var list = postForList("/testtool/resolve/method", "className", "Foo", "methodName", "bar");
+
+        assertEquals(List.of("(String)", "(int)"), list);
+    }
+
+    @Test
+    void testResolveMethod_ClassNotFound() throws Exception {
+        when(reflectionResolver.resolveMethod("Foo", "bar")).thenThrow(new ClassNotFoundException("Foo"));
+
+        var list = postForList("/testtool/resolve/method", "className", "Foo", "methodName", "bar");
+
+        assertEquals(List.of(), list);
     }
 
 }
