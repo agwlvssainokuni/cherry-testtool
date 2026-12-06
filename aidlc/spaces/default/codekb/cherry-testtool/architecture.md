@@ -1,104 +1,130 @@
-# アーキテクチャ — cherry-testtool
+# Architecture
 
 ## Architecture Analysis
 
 ### System Overview
 
-単一の Gradle マルチプロジェクト(`:lib`、`:demo`、`:client:cli`、`:client:webconsole`)と、npm で別管理される SPA(`client/webconsole/frontend`)・UI デザインシステム(git submodule `make-you-chic-ui`)・E2E テスト(`e2e`)から成る。中核は Spring Boot 自動構成ライブラリ `lib` で、組み込み先アプリ(ここでは `demo`)の中で `/testtool/**` REST API を公開する。クライアント(webconsole・cli)は HTTP 経由でその API を使う。
+単一の Gradle マルチプロジェクト(`:lib`, `:demo`, `:client:webconsole`, `:client:cli`)と、npm 管理の SPA(`client/webconsole/frontend`)・E2E(`e2e`)で構成される。中核は `lib` で、Spring Boot 自動構成(`TesttoolAutoConfiguration`)として対象アプリに組み込まれ、`/testtool/**` の REST API とスタブ解決機構を提供する。`webconsole` と `cli` は lib に直接依存せず、HTTP で `/testtool/**` を呼ぶクライアントである。
 
 ### Architectural Style
 
-組込みライブラリ+薄いクライアント群(モジュラーモノレポ)。根拠:
-- `lib` は `META-INF/spring/...AutoConfiguration.imports` で `TesttoolAutoConfiguration` を登録し、全 Bean を明示定義する(コンポーネントスキャン非依存)。
-- `client/cli`・`client/webconsole` は `lib` にコンパイル依存せず、HTTP 契約のみで結合する。
-- webconsole は SPA 配信と API プロキシ(Spring Cloud Gateway Server MVC)を 1 つの Spring Boot アプリに統合している。
+- **組込みライブラリ + 外部クライアント型**。lib は対象アプリのプロセス内で動き、クライアント(webconsole、cli)は別プロセスとして HTTP で操作する。
+- webconsole は **BFF/リバースプロキシ**(Spring Cloud Gateway Server MVC の `RouterFunction`)として SPA を配信し、`/testtool/**` を `backend.uri` へ転送する。
+- 各モジュール内はレイヤ構成(controller → service → resolver/repository)。DB は持たず、スタブ設定は `StubRepository` のメモリ上(`HashMap`)にのみ保持する。
 
 ### Component Relationships
 
 ```mermaid
 flowchart LR
-    Browser["ブラウザ"] --> WC["client:webconsole<br/>(port 9090)"]
-    WC -->|static/ 配信| FE["frontend SPA<br/>(React 19 / Vite)"]
-    FE -->|import| MYC["make-you-chic-ui<br/>(git submodule)"]
-    WC -->|"/testtool/** プロキシ<br/>+ APIキー付与"| DEMO["demo<br/>(port 8080)"]
-    CLI["client:cli"] -->|"HTTP POST /testtool/**"| DEMO
-    DEMO -->|"implementation project(:lib)"| LIB["lib<br/>(自動構成)"]
-    LIB -->|"JSR-223"| GJS["GraalVM JS"]
-    E2E["e2e (Playwright)"] -.->|jar 起動・検証| DEMO
-    E2E -.-> WC
-    E2E -.-> CLI
-```
-
-テキスト表現: ブラウザ → webconsole(SPA 配信・`/testtool/**` を demo へプロキシ)。SPA は make-you-chic-ui を利用。cli → demo へ直接 HTTP。demo は lib を組み込み、lib は GraalVM JS でスクリプトを評価。e2e は 3 つの jar を起動して横断検証する。
-
-### Data Flow
-
-- 呼出し: フォーム値(className / methodName / methodIndex / script / engine)→ `application/x-www-form-urlencoded` POST → lib がクラス・メソッドを解決 → スクリプト評価結果を `ConversionService` で引数型へ変換 → リフレクション呼出し → 結果(または例外)を Jackson 3 YAML で文字列化して返却。
-- スタブ: スクリプトを `StubRepository`(プロセス内 `HashMap`、非永続)に登録 → 利用側 `@Aspect` が `StubResolver` に問い合わせ → 登録があれば JS を評価した値を返し、無ければ `proceed()`。
-
-### Key Design Decisions
-
-- バージョン管理: Spring 依存管理プラグインはプロジェクト単位でしか効かないため、複数モジュールが使うライブラリ版はルート `build.gradle.kts` の `subprojects` に集約し、BOM は各モジュールで import(ルートのコメントに明記)。
-- 認証: lib は追加依存ゼロの `ApiKeyFilter`(定数時間比較)、webconsole は Spring Security の Basic 認証(任意、複数ユーザー)。
-- フロントエンドは Gradle の Exec タスクから npm でビルドし、jar の `static/` に同梱。make-you-chic-ui は submodule のため、`vendorInstall`/`vendorBuild` で先にビルドする。
-
-### Improvement Opportunities
-
-- プラグイン版・BOM 版の重複記載をバージョンカタログ等へ一元化する余地がある(詳細は [code-quality-assessment.md](code-quality-assessment.md))。
-
-## Interaction Diagrams
-
-### メソッド呼出し(Web コンソール経由)
-
-```mermaid
-sequenceDiagram
-    actor User as 利用者
-    participant SPA as frontend SPA
-    participant GW as webconsole Gateway
-    participant TC as lib TesttoolController
-    participant IS as lib InvokerService
-    participant SP as lib ScriptProcessor
-    participant Bean as 対象Bean
-    User->>SPA: クラス・メソッド・スクリプト入力
-    SPA->>GW: POST /testtool/invoker/invoke
-    GW->>TC: プロキシ(APIキーヘッダ付与)
-    TC->>IS: invoke(...)
-    IS->>SP: eval(script)
-    SP-->>IS: 引数リスト
-    IS->>Bean: Method.invoke(変換済み引数)
-    Bean-->>IS: 戻り値
-    IS-->>TC: YAML文字列
-    TC-->>GW: 200 text
-    GW-->>SPA: 応答(セキュリティヘッダ付与)
-    SPA-->>User: 結果表示
-```
-
-テキスト表現: SPA → webconsole → lib Controller → InvokerService → ScriptProcessor で引数生成 → 対象 Bean をリフレクション呼出し → YAML で返却。
-
-### スタブ登録と適用(CLI 経由)
-
-```mermaid
-sequenceDiagram
-    actor User as 利用者
-    participant CLI as client:cli
-    participant TC as lib TesttoolController
-    participant SR as lib StubRepository
-    participant App as demo SampleController
-    participant ASP as demo StubAspect
-    participant RES as lib StubResolver
-    User->>CLI: stubconfig register DIR
-    CLI->>TC: POST /testtool/stubconfig/put
-    TC->>SR: put(method, StubConfig)
-    TC-->>CLI: "true"
-    App->>ASP: SampleService呼出し(AOP)
-    ASP->>RES: getStubInvocation(pjp)
-    RES->>SR: contains/get
-    alt スタブ登録あり
-        RES-->>ASP: StubInvocation
-        ASP-->>App: JS評価結果を返す
-    else 未登録
-        ASP-->>App: pjp.proceed()
+    Browser["ブラウザ (React SPA)"] -->|"HTTP /testtool/**"| WC["client/webconsole<br/>GatewayRouteConfig"]
+    WC -->|"プロキシ + APIキー付与"| Demo["demo (対象アプリ)"]
+    CLI["client/cli<br/>TesttoolApiClient"] -->|"HTTP POST /testtool/**"| Demo
+    subgraph DemoProc["demo プロセス"]
+        Demo --> Lib["lib<br/>TesttoolController"]
+        Lib --> Inv["InvokerService"]
+        Lib --> Repo["StubRepository"]
+        Inv --> Ref["ReflectionResolver"]
+        Inv --> Script["ScriptProcessor (GraalVM JS)"]
+        Aspect["StubAspect (demo)"] --> Resolver["StubResolver"]
+        Resolver --> Repo
+        Resolver --> Script
+        Aspect -.->|"横取り"| Svc["SampleService"]
     end
 ```
 
-テキスト表現: CLI がディレクトリを走査して put を送信 → StubRepository に登録 → 以後の SampleService 呼出しは StubAspect が StubResolver 経由でスタブ値を返す(未登録なら本来の処理)。
+テキスト代替: ブラウザの SPA は webconsole の `/testtool/**` を呼び、webconsole はそれを demo へプロキシする(API キー設定時は自動付与)。cli は demo の `/testtool/**` を直接呼ぶ。demo プロセス内では lib の `TesttoolController` が `InvokerService`(→ `ReflectionResolver`、`ScriptProcessor`)と `StubRepository` を使う。demo の `StubAspect` は `SampleService` の呼出しを横取りし、`StubResolver`(→ `StubRepository`、`ScriptProcessor`)でスタブ実行に切り替える。
+
+### Data Flow
+
+- **入力**: フォームパラメータ(`application/x-www-form-urlencoded`)でクラス名・メソッド名・`methodIndex`・スクリプト・エンジンを受け取る。
+- **変換**: スクリプトは `ScriptProcessor` が GraalVM JS で評価し(Bindings に `appctx`, `args`, `arg0..` を設定)、`InvokerService` が Spring `ConversionService` でメソッド引数型へ変換する。
+- **出力**: 戻り値・例外情報は Jackson 3 の YAML(`YAMLFactory`)で文字列化して返す。スタブ取得は `[script, engine, 評価結果]` の JSON 配列。
+- **状態**: スタブ設定はプロセス内メモリのみ。再起動で消える(demo は任意で起動時に `stub-samples/` から再ロード)。
+
+### Key Design Decisions
+
+- lib は `@AutoConfiguration` + `META-INF/spring/...AutoConfiguration.imports` で組み込み、Web 部品は `@ConditionalOnWebApplication(SERVLET)` と `cherry.testtool.web.enabled`(既定 true)で切替える。
+- スタブの横取りポイント(アスペクトのポイントカット)は利用側アプリが定義する(demo `aspect/StubAspect`)。lib は `StubResolver#getStubInvocation(ProceedingJoinPoint | MethodInvocation | Method)` を提供するのみ。
+- API キーは `ApiKeyFilter` で `MessageDigest.isEqual` による定数時間比較。webconsole のパスワード照合も同様(`PlainTextPasswordEncoder`)。
+- テストツールの性質上、呼出し先の例外も握りつぶさず結果 YAML に含めて HTTP 200 で返す(`InvokerService` に明記された意図的仕様)。
+
+### Improvement Opportunities
+
+- `StubRepository` が非スレッドセーフな `HashMap`。並行アクセスを考慮するなら `ConcurrentHashMap` 等が候補。
+- `TesttoolController` が HTTP メソッド未限定かつ失敗も 200。クライアント側(cli の終了コード)で失敗を判別できない。
+- `StubConfigLoader` と cli `ScriptFileScanner` でファイル名規約違反の扱いが異なる(例外中断 vs -1 で継続)。
+- 結合点(APIキーのヘッダ名変更、オーバーロード順序)が複数モジュールにまたがり、単体テストでは整合が保証されない。
+
+## Interaction Diagrams
+
+### 1. Webコンソールからのメソッド呼出し
+
+```mermaid
+sequenceDiagram
+    participant U as ブラウザ(InvokerPage)
+    participant W as webconsole(GatewayRouteConfig)
+    participant C as lib TesttoolController
+    participant I as InvokerService
+    participant R as ReflectionResolver
+    participant S as ScriptProcessor
+    participant B as 対象Bean
+    U->>W: POST /testtool/invoker/invoke
+    W->>C: プロキシ転送(APIキー付与)
+    C->>I: invoke(beanName, className, methodName, methodIndex, script, engine)
+    I->>R: resolveMethod(class, methodName)
+    R-->>I: オーバーロード一覧(並び順固定)
+    I->>S: eval(script, engine)
+    S-->>I: 引数リスト
+    I->>B: Method.invoke(変換済み引数)
+    B-->>I: 戻り値 / 例外
+    I-->>C: YAML文字列(例外時は type/message/stackTrace)
+    C-->>W: 200 text
+    W-->>U: 200 + セキュリティヘッダ
+```
+
+テキスト代替: SPA が webconsole へ POST し、webconsole が demo の lib へ転送する。`TesttoolController` → `InvokerService` がメソッドを解決し、スクリプトを評価して引数を作り、Bean のメソッドを呼ぶ。結果または例外情報を YAML で返し、webconsole がセキュリティヘッダを付けて SPA へ返す。
+
+### 2. CLIによるスタブ一括登録と、スタブの適用
+
+```mermaid
+sequenceDiagram
+    participant CLI as cli StubConfigRegisterCommand
+    participant SVC as StubConfigService
+    participant SC as ScriptFileScanner
+    participant API as lib TesttoolController
+    participant REP as StubRepository
+    participant CL as 呼出し元(SampleController)
+    participant ASP as StubAspect
+    participant RES as StubResolver
+    CLI->>SVC: registerAll(baseUrl, dirs, basicAuth, headers)
+    SVC->>SC: scan(dir)
+    SC-->>SVC: ScriptFileEntry一覧(パス順)
+    loop 各ファイル
+        SVC->>API: POST /testtool/stubconfig/put
+        API->>REP: put(method, StubConfig)
+        API-->>SVC: "true" / "false"
+    end
+    SVC-->>CLI: BatchResult(失敗0件なら終了コード0)
+    CL->>ASP: SampleService.toBeStubbed1(...)
+    ASP->>RES: getStubInvocation(pjp)
+    RES->>REP: contains / get
+    RES-->>ASP: StubInvocation(スクリプト評価)
+    ASP-->>CL: スタブ値(未登録なら本来の処理を実行)
+```
+
+テキスト代替: cli はディレクトリを走査してファイルごとに `/testtool/stubconfig/put` を呼び、lib が `StubRepository` に登録する。全件の結果を `BatchResult` にまとめ、失敗が無ければ終了コード0。以後、対象メソッドの呼出しは demo の `StubAspect` が横取りし、`StubResolver` がスタブ登録があればスクリプト評価値を返し、無ければ本来の処理を実行する。
+
+### 3. 起動時スタブ自動ロード(demo)
+
+```mermaid
+flowchart TD
+    A["demo起動 (demo.stub-loader.enabled=true)"] --> B["StubAutoLoadRunner.run"]
+    B --> C["StubConfigLoader.load(directory, ext)"]
+    C --> D{"各 *.js ファイル"}
+    D --> E["親ディレクトリ名=クラス名, ファイル名=メソッド名.インデックス"]
+    E --> F{"クラス解決できる?"}
+    F -- "はい" --> G["StubRepository.put(method, StubConfig)"]
+    F -- "いいえ" --> H["WARNログを出してスキップ"]
+```
+
+テキスト代替: demo の起動時に `StubAutoLoadRunner` が `StubConfigLoader.load` を呼ぶ。ファイルごとにディレクトリ名とファイル名から対象メソッドを特定し、解決できれば `StubRepository` に登録、クラスが見つからなければ警告ログを出してスキップする(数値でないインデックスは例外で全体が止まる)。

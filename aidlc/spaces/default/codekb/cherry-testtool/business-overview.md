@@ -1,25 +1,43 @@
-# ビジネス概要 — cherry-testtool
+# Business Overview
 
 ## 目的
 
-cherry-testtool は Spring Boot アプリケーション向けの動的テストツールである。稼働中のアプリケーションに組み込み、任意の Spring Bean メソッドをリフレクションで呼び出したり、AOP でメソッドの戻り値を JavaScript(GraalVM JS)で記述したスタブに差し替えたりできる。開発者・テスト担当者が、アプリを再ビルドせずに個別メソッドの挙動確認や外部依存の擬似化を行うための支援ツールである。
+cherry-testtool は、Spring Boot アプリケーションの開発・テストを支援する動的テストツールである。稼働中のアプリケーションに対して、次の2つの操作を外部から行えるようにする。
 
-## 主要機能
+- **動的メソッド呼出し(invoker)**: 任意の Spring Bean のメソッドを、JavaScript で組み立てた引数でリフレクション呼出しし、結果を YAML で返す。
+- **スタブ差し替え(stubconfig)**: AOP で横取りしたメソッドの戻り値を、JavaScript で記述したスクリプトの評価結果に差し替える。登録・解除・確認は実行時に行える。
 
-| 機能 | 概要 | 実装の所在 |
-|---|---|---|
-| 動的メソッド呼出し | クラス名・メソッド名・オーバーロード番号を指定し、JS で生成した引数で Bean メソッドを呼び出し、結果を YAML で返す | `lib`(InvokerService) |
-| スタブ差し替え | メソッド単位で戻り値・例外を JS で定義し、AOP で実呼出しを置き換える | `lib`(StubRepository / StubResolver)+利用側の `@Aspect` |
-| スタブ一括読込み | ディレクトリ構造(親ディレクトリ=クラス名、ファイル名=メソッド名[.番号])からスタブを一括登録 | `lib`(StubConfigLoader)、`demo`(StubAutoLoadRunner) |
-| Web コンソール | ブラウザから呼出し・スタブ設定を操作する SPA。任意で Basic 認証 | `client/webconsole` |
-| CLI | スクリプトディレクトリを走査して一括 invoke / スタブ登録・参照・解除 | `client/cli` |
-| API キー保護 | `/testtool/**` へのヘッダ型 API キー検証(任意) | `lib`(ApiKeyFilter)、webconsole/cli が自動付与 |
+## 利用者と利用形態
 
-## 利用者
+| 利用者 | 利用手段 | 主な用途 |
+| :--- | :--- | :--- |
+| 開発者・テスト担当者 | Webコンソール(`client/webconsole`、ブラウザ) | 対話的なメソッド呼出し、スタブの登録・確認・解除 |
+| 自動化・CI | CLI(`client/cli`) | ディレクトリ配下のスクリプトファイルを一括で invoke / stub 登録・解除・表示 |
+| ライブラリ利用者(他プロジェクト) | `lib`(`cherry-testtool-core`)の組込み | 自分のアプリへ `/testtool/**` API とスタブ機構を追加 |
+| 組込み例を参照する人 | `demo` | 最小構成のリファレンス実装、webconsole・cli の接続先 |
 
-- 組み込み先アプリの開発者(`lib` を依存に追加し、自動構成で有効化)
-- テスト担当者(Web コンソールまたは CLI から操作)
+## 主要な業務トランザクション
 
-## 本インテントとの関係
+1. **メソッド呼出し**: クラス名・メソッド名・オーバーロード番号(`methodIndex`)・引数スクリプトを指定 → lib が Bean を解決して呼出し → 戻り値(または例外情報)を YAML で返す。
+2. **スタブ登録・解除**: クラス名・メソッド名・`methodIndex`・スクリプトを指定 → `StubRepository` へ登録(スクリプトが空なら解除)→ 以降そのメソッド呼出しはアスペクトがスクリプト評価値を返す。
+3. **スタブ確認**: 登録済みスクリプト・エンジン・現在の評価結果、または登録済みメソッド一覧を取得する。
+4. **Bean名・メソッドシグネチャの解決**: 画面入力補助として、クラスに対応する Bean 名と、同名メソッドのシグネチャ一覧を返す。
+5. **起動時スタブ自動ロード**(demo): 設定で有効にすると、`stub-samples/` 配下のスクリプトを起動時に登録する。
 
-本インテント(依存ライブラリ・ビルドツール・make-you-chic-ui の最新化)は機能追加を伴わない保守作業である。利用者から見える振る舞い(上表)が更新後も変わらないことが受入れの基準となる。版の一覧は [technology-stack.md](technology-stack.md) と [dependencies.md](dependencies.md) を参照。
+## 業務ルール(コードから読み取れるもの)
+
+- スクリプトファイルの配置規約: 親ディレクトリ名 = 対象クラスの完全修飾名、ファイル名 = `メソッド名[.インデックス].js`(cli `ScriptFileScanner`、lib `StubConfigLoader`、demo の `stub-samples/`・`invoke-samples/` 共通)。
+- オーバーロードの番号は `ReflectionResolver` の並び順(引数型の単純名 → 完全修飾名で辞書順)で決まり、invoker・stubconfig・ファイル名規約のすべてがこれを前提にしている。
+- `/testtool/**` は任意で API キー(既定ヘッダ `X-Cherry-Testtool-Api-Key`)で保護できる。lib が検証、cli と webconsole が同じ設定項目 `cherry.testtool.web.api-key` で自動付与する。
+- webconsole は `cherry.testtool.web.auth.users` を1件以上設定すると全パスに Basic 認証をかける(平文または `{bcrypt}` 付きハッシュ)。
+- cli は1ファイルの失敗で処理を止めず、全件処理後に失敗が1件でもあれば終了コード1を返す。ただし lib は「メソッド未検出」や「呼出し先の例外」も HTTP 200 で返すため、cli はこれらを成功として数える(`docs/pcl/README.md` の要確認事項)。
+
+## 用語
+
+| 用語 | 意味 |
+| :--- | :--- |
+| invoker | 動的メソッド呼出し機能 |
+| stubconfig | スタブ設定(登録・取得・一覧・解除)機能 |
+| methodIndex | 同名オーバーロードの中での番号(0始まり) |
+| engine | スクリプトエンジン名。空なら既定(GraalVM JS) |
+| PCL | プログラムチェックリスト。`docs/pcl/` に JUnit から起こしたマトリクス型PCLがある |

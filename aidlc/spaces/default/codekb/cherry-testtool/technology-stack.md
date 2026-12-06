@@ -1,61 +1,63 @@
-# 技術スタック — cherry-testtool
-
-基準コミット `054e3c8` 時点の実際の版(ビルドファイル記載値)。ライブラリ単位の一覧は [dependencies.md](dependencies.md)。
+# Technology Stack
 
 ## 言語・ランタイム
 
-| 項目 | 版 | 記載箇所 |
-|---|---|---|
-| Java(toolchain / source / target) | 25 | 各サブプロジェクト `build.gradle.kts` の `java { toolchain }` |
-| Node.js | 指定なし(CI は `lts/*`) | `.github/workflows/e2e.yml`。README は「Node.js 18以上」と記載 |
-| TypeScript(frontend) | 6.0.3 | `client/webconsole/frontend/package.json` |
-| TypeScript(e2e) | 7.0.2 | `e2e/package.json` |
+| 項目 | バージョン | 出典 |
+| :--- | :--- | :--- |
+| Java(toolchain / source / target) | 25 | 各 `build.gradle.kts` |
+| TypeScript(frontend) | ^6.0.3 | `client/webconsole/frontend/package.json` |
+| TypeScript(e2e) | ^7.0.2 | `e2e/package.json` |
+| Node.js(CI) | lts/* | `.github/workflows/e2e.yml` |
+| JavaScript(スクリプト言語) | GraalVM JS 25.5.5.0.3 | ルート `build.gradle.kts` |
 
-## ビルドツール
+## ビルド
 
-| 項目 | 版 | 記載箇所 |
-|---|---|---|
-| Gradle wrapper | 9.6.1(`gradle-9.6.1-bin.zip`) | `gradle/wrapper/gradle-wrapper.properties` |
-| Gradle Kotlin DSL | — | `*.gradle.kts` |
-| Spring Boot Gradle プラグイン | 4.1.0 | `demo`・`client/cli`・`client/webconsole` の `build.gradle.kts` |
-| io.spring.dependency-management プラグイン | 1.1.7 | ルート+全 4 サブプロジェクトの `build.gradle.kts` |
-| npm(lockfileVersion 3) | 指定なし | frontend・e2e の `package-lock.json` |
-| Vite | 8.2.1 | frontend `package.json` |
-| @vitejs/plugin-react | 6.0.5 | frontend `package.json` |
+| 項目 | バージョン |
+| :--- | :--- |
+| Gradle Wrapper | 9.9.0(`gradle-wrapper.properties`) |
+| `io.spring.dependency-management` | 1.1.7 |
+| `org.springframework.boot` プラグイン | 4.1.2 |
+| npm(frontend・e2e・vendor) | Gradle `Exec` タスク経由で実行(webconsole) |
+| Vite | ^8.3.6 |
 
-## フレームワーク
+## フレームワーク・ライブラリ(Java)
 
-| 項目 | 版 |
-|---|---|
-| Spring Boot(BOM `spring-boot-dependencies`) | 4.1.0 |
-| Spring Cloud(BOM `spring-cloud-dependencies`)— Gateway Server MVC | 2025.1.2 |
-| Spring Framework / Security / Jackson 3 / JUnit / Mockito ほか | Spring Boot 4.1.0 BOM 管理 |
-| GraalVM JavaScript(`org.graalvm.js:js`・`js-scriptengine`) | 25.2.4 |
-| picocli-spring-boot-starter | 4.7.7 |
-| React / React DOM | 19.2.8 |
-| React Router DOM | 7.18.2 |
-| make-you-chic-ui | submodule コミット `cde0e8b`(2026-09-01、パッケージ版 0.0.0) |
+| 名称 | バージョン | 用途 | モジュール |
+| :--- | :--- | :--- | :--- |
+| Spring Boot | 4.1.2(BOM) | 基盤 | 全 |
+| Spring AOP / AspectJ(`spring-boot-starter-aspectj`) | BOM | スタブ横取り | lib, demo |
+| Spring Web MVC | BOM | REST・SPA 配信 | lib(compileOnly), demo, webconsole |
+| Spring Security | BOM | Basic 認証 | webconsole |
+| Spring Cloud Gateway Server MVC | Spring Cloud 2025.1.4(BOM) | プロキシ | webconsole |
+| Spring Web(`RestClient`, `@HttpExchange`) | BOM | HTTP クライアント | cli |
+| Picocli Spring Boot Starter | 4.7.7 | CLI | cli |
+| Jackson 3(`tools.jackson`)+ YAML | BOM | 結果のシリアライズ | lib |
+| GraalVM JS / js-scriptengine | 25.5.5.0.3 | スクリプト評価(JSR-223) | lib(runtimeOnly) |
+| JSpecify | 1.0.1 | Nullability | lib(api), cli, webconsole |
 
-## テスト・品質ツール
+## フロントエンド
 
-| 項目 | 版 |
-|---|---|
-| JUnit 5 / Mockito / Hamcrest / Spring Boot Test | BOM 管理 |
-| Vitest | 4.1.10 |
-| Testing Library(jest-dom / react / user-event) | 7.0.1 / 16.3.2 / 14.6.4 |
-| jsdom | 30.0.1 |
-| Playwright | 1.62.1 |
-| oxlint | 1.78.0 |
-| ESLint / eslint-plugin-react-hooks / @typescript-eslint/parser | 10.8.1 / 7.1.1 / 8.67.0 |
-| Stylelint / stylelint-config-standard | 17.14.1 / 40.0.0 |
-| Prettier | 3.9.6(frontend・e2e 共通) |
+React ^19.3.1、react-dom ^19.3.1、react-router-dom ^7.18.5、make-you-chic-ui(git submodule、`file:` 参照)、@fontsource/noto-*。
+
+## テスト
+
+| 名称 | バージョン | 用途 |
+| :--- | :--- | :--- |
+| JUnit Jupiter | Boot BOM | Java 単体・結合テスト |
+| spring-boot-starter-test / spring-boot-starter-webmvc-test | Boot BOM | `@SpringBootTest`, `@WebMvcTest`, MockMvc, `@MockitoBean` |
+| Mockito(core, junit-jupiter) | Boot BOM | モック(lib は `-javaagent` で mockito-core を指定) |
+| Hamcrest | Boot BOM | マッチャ(lib) |
+| `MockRestServiceServer` | spring-test | cli の HTTP クライアントテスト |
+| Vitest | ^5.1.0 | frontend 単体テスト(jsdom) |
+| @testing-library/react / user-event / jest-dom | ^16.3.3 / ^14.6.8 / ^7.0.1 | frontend コンポーネントテスト |
+| Playwright | ^1.65.0 | E2E(Chromium) |
+
+## 品質ツール
+
+- frontend: oxlint ^1.92.0、ESLint ^10.14.0(+ react-hooks)、Stylelint ^18.0.0、Prettier ^3.9.10
+- e2e: Prettier ^3.9.10
+- Java: ビルドに組み込んだリンタ・フォーマッタ・カバレッジツールなし
 
 ## CI
 
-| 項目 | 版 |
-|---|---|
-| actions/checkout | v7(`submodules: true`) |
-| actions/setup-java | v5(temurin 25) |
-| actions/setup-node | v7(`lts/*`) |
-| actions/upload-artifact | v7 |
-| ランナー | ubuntu-latest |
+GitHub Actions(`actions/checkout@v7`、`setup-java@v6`(temurin 25)、`setup-node@v7`、`upload-artifact@v7`)。

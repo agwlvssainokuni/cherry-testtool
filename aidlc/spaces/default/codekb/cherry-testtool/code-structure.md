@@ -1,43 +1,85 @@
-# コード構成 — cherry-testtool
+# Code Structure
 
-## ディレクトリ構成
+## リポジトリ構成
 
 ```
 cherry-testtool/
-├── settings.gradle.kts / build.gradle.kts / gradlew   # ルート(Gradle 9.6.1 wrapper)
-├── gradle/wrapper/                                   # wrapper 設定
-├── lib/            # :lib  パッケージ cherry.testtool.*
-│   └── src/main/java/cherry/testtool/{invoker,reflect,script,stub,util,web}/
-├── demo/           # :demo パッケージ cherry.testtool.demo(.aspect)
-│   ├── invoke-samples/ , stub-samples/                # サンプル JS(<FQCN>/<method>[.n].js)
+├── settings.gradle.kts / build.gradle.kts / gradlew   # Gradleマルチプロジェクト(:lib, :demo, :client:webconsole, :client:cli)
+├── lib/                 # cherry-testtool-core
+├── demo/                # リファレンスアプリ(stub-samples/, invoke-samples/ を含む)
 ├── client/
-│   ├── cli/        # :client:cli パッケージ cherry.testtool.cli.{client,command,service,scan}
-│   └── webconsole/ # :client:webconsole パッケージ cherry.testtool.webconsole
-│       └── frontend/                                  # React SPA(npm)
-│           ├── src/{api,lib,layouts,pages/{Home,Invoker,Stubconfig}}/
-│           └── vendor/make-you-chic-ui/              # git submodule
-├── e2e/            # Playwright(npm)  tests/ , support/
+│   ├── cli/             # Picocli CLI
+│   └── webconsole/      # SPA配信 + /testtool/** プロキシ
+│       └── frontend/    # React SPA(npm、vendor/make-you-chic-ui は git submodule)
+├── e2e/                 # Playwright E2E(npm、Gradle対象外)
+├── docs/pcl/            # JUnitから起こしたマトリクス型PCL
 └── .github/workflows/e2e.yml
 ```
 
-## ファイル分類(主要)
+## Javaパッケージ構成
 
-| 分類 | 代表ファイル |
-|---|---|
-| Configuration | `lib/.../TesttoolAutoConfiguration.java`、`client/webconsole/.../WebConfig.java`・`WebSecurityConfig.java`・`GatewayRouteConfig.java`、`client/cli/.../ApiClientConfig.java`、各 `application.yml` |
-| Controller/Handler | `lib/.../web/TesttoolController.java`、`demo/.../SampleController.java`、`client/cli/.../command/*Command.java` |
-| Middleware | `lib/.../web/ApiKeyFilter.java`、`demo/.../aspect/StubAspect.java`・`TraceAspect.java`、`client/webconsole/.../SpaFallbackResourceResolver.java` |
-| Service/UseCase | `lib/.../invoker/InvokerService.java`、`script/ScriptProcessor.java`、`stub/StubResolver.java`・`StubConfigLoader.java`、`client/cli/.../service/*Service.java` |
-| Repository | `lib/.../stub/StubRepository.java`(インメモリ) |
-| Model | `lib/.../stub/StubConfig.java`(record)、`client/webconsole/.../WebAuthProperties.java`、`client/cli/.../service/BatchResult.java` 等 |
-| Utility | `lib/.../util/ReflectionUtil.java`・`ToMapUtil.java`、`reflect/ReflectionResolver.java`、`client/cli/.../client/RequestHeaderBuilder.java` |
-| Static/Asset | `client/webconsole/frontend/src/pages/**`、`public/`、`*.css` |
-| Test | 各モジュール `src/test/`、frontend `*.test.ts(x)`、`e2e/tests/*.spec.ts`(一覧は [code-quality-assessment.md](code-quality-assessment.md)) |
+### lib(`cherry.testtool`)
+
+| パッケージ | ファイル | 分類 |
+| :--- | :--- | :--- |
+| `cherry.testtool` | `TesttoolAutoConfiguration` | Configuration |
+| `.invoker` | `InvokerService` | Service |
+| `.reflect` | `ReflectionResolver` | Utility(Bean/メソッド解決) |
+| `.script` | `ScriptProcessor` | Service(スクリプト評価) |
+| `.stub` | `StubConfig`(record), `StubInvocation`(関数IF) | Model |
+| `.stub` | `StubRepository` | Repository(メモリ) |
+| `.stub` | `StubResolver`, `StubConfigLoader`, `StubInterceptor`(@Deprecated) | Service |
+| `.util` | `ReflectionUtil`, `ToMapUtil` | Utility |
+| `.web` | `TesttoolController` | Controller |
+| `.web` | `ApiKeyFilter` | Middleware |
+
+リソース: `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`。`stub`・`util`・`web` などは `package-info.java` で `@NullMarked`。
+
+### demo(`cherry.testtool.demo`)
+
+`DemoApplication`(エントリ)、`SampleController`(Controller)、`SampleService`(Service、`Dto1`/`Dto2` record を内包)、`StubAutoLoadRunner`(Configuration/起動処理)、`aspect/StubAspect`・`aspect/TraceAspect`(Middleware/AOP)。
+
+### client/cli(`cherry.testtool.cli`)
+
+| パッケージ | ファイル | 分類 |
+| :--- | :--- | :--- |
+| `cherry.testtool.cli` | `CliApplication` | エントリ(終了コード生成) |
+| `.command` | `RootCommand`, `InvokeCommand`, `StubConfigCommand`, `StubConfigRegisterCommand`, `StubConfigClearCommand`, `StubConfigShowCommand` | Controller(CLI) |
+| `.service` | `InvokeService`, `StubConfigService` | Service |
+| `.service` | `BatchResult`, `FileProcessingResult` | Model(record) |
+| `.scan` | `ScriptFileScanner` / `ScriptFileEntry` | Utility / Model |
+| `.client` | `TesttoolApiClient`(HTTP IF), `ApiClientConfig`, `ApiClientFactory`, `RequestHeaderBuilder` | Configuration / Utility |
+
+### client/webconsole(`cherry.testtool.webconsole`)
+
+`WebconsoleApplication`、`GatewayRouteConfig`(プロキシルート)、`WebSecurityConfig`(Basic認証)、`WebAuthProperties`(設定record)、`WebConfig` + `SpaFallbackResourceResolver`(SPA配信)。
+
+## フロントエンド構成(`client/webconsole/frontend/src`)
+
+| パス | 内容 |
+| :--- | :--- |
+| `main.tsx`, `App.tsx` | エントリ、ルーティング(`/`, `/invoker`, `/stubconfig`) |
+| `layouts/AppShellLayout.tsx` | 共通レイアウト |
+| `pages/Home`, `pages/Invoker`, `pages/Stubconfig` | 各画面 |
+| `api/invoker.ts`, `api/resolve.ts`, `api/stubconfig.ts` | `/testtool/**` 呼出しラッパー |
+| `lib/common.ts` | `uri()`(`/testtool` + path) |
+
+各ソースに隣接して `*.test.ts(x)`(Vitest)がある。
+
+## テストコードの配置
+
+| モジュール | テストソース | 補助・フィクスチャ |
+| :--- | :--- | :--- |
+| lib | `lib/src/test/java/cherry/testtool/{invoker,reflect,script,stub,web}/*Test.java` | `ToolTester`(呼出し対象Bean)、`aspect/StubAspect`・`aspect/TraceAspect`(テスト用アスペクト)、`web/TestApplication`(`@WebMvcTest` 用)、`resources/application.yml` |
+| demo | `demo/src/test/java/cherry/testtool/demo/*Test(s).java` | `demo/stub-samples/`(自動ロード検証) |
+| client/cli | `client/cli/src/test/java/cherry/testtool/cli/{client,command,scan,service}/*Test.java` | `src/test/resources/{invokeservice,scriptfilescanner,stubconfigservice}/` の `.js` |
+| client/webconsole | `client/webconsole/src/test/java/cherry/testtool/webconsole/*Test(s).java` | `src/test/resources/static/index.html`, `spa-fallback-fixture/` |
+| frontend | `src/**/*.test.ts(x)` | `vitest.setup.ts` |
+| e2e | `e2e/tests/*.spec.ts` | `support/{config,processes,cli}.ts`, `global-setup.ts`, `global-teardown.ts` |
 
 ## コードパターン
 
-- 各 Java パッケージに `package-info.java` で `@NullMarked`(JSpecify)を付与し、null 許容は `@Nullable` で明示。
-- コンストラクタインジェクション。`lib` は `@Bean` 明示登録、アプリ側は `@Component`/`@Service`。
-- Java は record・`var`・テキストブロックを多用(Java 25)。FQCN のインライン記述をせず import を使う。
-- frontend の API 層は「URL を束縛した即時関数が async 関数を返す」形で統一(`src/api/*.ts`)。
-- コメント・Javadoc は日本語、ライセンスヘッダ(Apache-2.0)付き。
+- コンストラクタインジェクション、lib は `@Bean` メソッドで明示登録(コンポーネントスキャンに依存しない)。
+- record によるデータ型(`StubConfig`, `ScriptFileEntry`, `BatchResult`, `WebAuthProperties` 等)。
+- Javadoc・コメントは日本語。要件ID(FR8、FR10.4、BR1〜BR7 等)を参照するコメントがある。
+- テストは JUnit 5 の `assertEquals` 中心、一部 Hamcrest。テスト名は `testXxx` / `testInvoke_NORMAL2_...` 形式が混在。
