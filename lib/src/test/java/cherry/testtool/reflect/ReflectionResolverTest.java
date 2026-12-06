@@ -28,10 +28,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(classes = {TesttoolAutoConfiguration.class, ToolTester.class, TraceAspect.class})
@@ -70,6 +73,38 @@ public class ReflectionResolverTest {
         assertThrows(ClassNotFoundException.class, () -> {
             resolver.resolveMethod(ToolTester.class.getName() + "NotExist", "toBeInvoked6");
         });
+    }
+
+    /**
+     * オーバーロードはパラメータ型の単純名の昇順で並ぶ(プリミティブ: {@code int,int} → {@code long,long})。
+     * 呼出し側(methodIndex、StubConfigLoaderのファイル名末尾のインデックス)はこの並びを前提とする。
+     */
+    @Test
+    public void testResolveMethod_OverloadOrder_Primitive() {
+        List<Method> list = resolver.resolveMethod(ToolTester.class, "toBeInvoked6");
+        assertEquals(2, list.size());
+        assertArrayEquals(new Class<?>[]{Integer.TYPE, Integer.TYPE}, list.get(0).getParameterTypes());
+        assertEquals(Integer.TYPE, list.get(0).getReturnType());
+        assertArrayEquals(new Class<?>[]{Long.TYPE, Long.TYPE}, list.get(1).getParameterTypes());
+        assertEquals(Long.TYPE, list.get(1).getReturnType());
+    }
+
+    /**
+     * オーバーロードはパラメータ型の単純名の昇順で並ぶ(参照型: {@code BigDecimal,BigDecimal} → {@code Integer,Integer})。
+     * ソース上の宣言順({@code Integer}版が先)とは逆になることも合わせて固定する。
+     */
+    @Test
+    public void testResolveMethod_OverloadOrder_Reference() {
+        List<Method> list = resolver.resolveMethod(ToolTester.class, "toBeStubbed1");
+        assertEquals(2, list.size());
+        assertArrayEquals(new Class<?>[]{BigDecimal.class, BigDecimal.class}, list.get(0).getParameterTypes());
+        assertArrayEquals(new Class<?>[]{Integer.class, Integer.class}, list.get(1).getParameterTypes());
+    }
+
+    @Test
+    public void testResolveMethod_MethodNotFound() {
+        List<Method> list = resolver.resolveMethod(ToolTester.class, "noSuchMethod");
+        assertTrue(list.isEmpty());
     }
 
 }
