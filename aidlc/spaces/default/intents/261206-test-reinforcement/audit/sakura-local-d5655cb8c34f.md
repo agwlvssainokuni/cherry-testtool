@@ -822,3 +822,42 @@
 **Options**: ["コミットする","コミットしない"]
 
 ---
+
+## Artifact Created
+**Timestamp**: 2026-12-06T13:27:00Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/code-generation-plan.md
+**Context**: construction > code-generation > code-generation-plan.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-06T13:27:05Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261206-test-reinforcement/construction/code-generation/unit-test-instructions.md
+**Context**: construction > code-generation > unit-test-instructions.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-06T13:27:20Z
+**Event**: HUMAN_TURN
+**Session**: 200cca7c-8fc3-4dc3-9b98-0dd64e42a79e
+**Origin**: person
+**Source**: picker
+**Picked**: ["コミットする"]
+**Message Id**: cb9c5483
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-06T13:27:20Z
+**Event**: QUESTION_REPLIED
+**Session**: 200cca7c-8fc3-4dc3-9b98-0dd64e42a79e
+**Question**: コード生成の計画を書きました（code-generation-plan.md、13手順、約45件のテスト追加・強化）。この時点で計画とテスト実行手順をコミットしますか？
+**Reply**: コミットする
+**Options**: ["コミットする","コミットしない"]
+
+---
