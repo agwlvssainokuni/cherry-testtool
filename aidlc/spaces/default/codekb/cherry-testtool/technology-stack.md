@@ -31,7 +31,7 @@
 | Spring Cloud Gateway Server MVC | Spring Cloud 2025.1.4(BOM) | プロキシ | webconsole |
 | Spring Web(`RestClient`, `@HttpExchange`) | BOM | HTTP クライアント | cli |
 | Picocli Spring Boot Starter | 4.7.7 | CLI | cli |
-| Jackson 3(`tools.jackson`)+ YAML | BOM | 結果のシリアライズ | lib |
+| Jackson 3(`tools.jackson`)+ YAML | BOM | 結果のシリアライズ | lib(cli は starter-json で JSON 応答の読取り) |
 | GraalVM JS / js-scriptengine | 25.5.5.0.3 | スクリプト評価(JSR-223) | lib(runtimeOnly) |
 | JSpecify | 1.0.1 | Nullability | lib(api), cli, webconsole |
 
@@ -43,11 +43,12 @@ React ^19.3.1、react-dom ^19.3.1、react-router-dom ^7.18.5、make-you-chic-ui(
 
 | 名称 | バージョン | 用途 |
 | :--- | :--- | :--- |
-| JUnit Jupiter | Boot BOM | Java 単体・結合テスト |
+| JUnit Jupiter / junit-platform-launcher | Boot BOM | Java 単体・結合テスト |
 | spring-boot-starter-test / spring-boot-starter-webmvc-test | Boot BOM | `@SpringBootTest`, `@WebMvcTest`, MockMvc, `@MockitoBean` |
 | Mockito(core, junit-jupiter) | Boot BOM | モック(lib は `-javaagent` で mockito-core を指定) |
 | Hamcrest | Boot BOM | マッチャ(lib) |
 | `MockRestServiceServer` | spring-test | cli の HTTP クライアントテスト |
+| WireMock standalone | 3.13.2 | webconsole のダミー backend(`testImplementation`、Jetty・Jackson を shade した版) |
 | Vitest | ^5.1.0 | frontend 単体テスト(jsdom) |
 | @testing-library/react / user-event / jest-dom | ^16.3.3 / ^14.6.8 / ^7.0.1 | frontend コンポーネントテスト |
 | Playwright | ^1.65.0 | E2E(Chromium) |
@@ -60,4 +61,4 @@ React ^19.3.1、react-dom ^19.3.1、react-router-dom ^7.18.5、make-you-chic-ui(
 
 ## CI
 
-GitHub Actions(`actions/checkout@v7`、`setup-java@v6`(temurin 25)、`setup-node@v7`、`upload-artifact@v7`)。
+GitHub Actions(`actions/checkout@v7`(submodules)、`setup-java@v6`(temurin 25)、`setup-node@v7`、`upload-artifact@v7`)。
