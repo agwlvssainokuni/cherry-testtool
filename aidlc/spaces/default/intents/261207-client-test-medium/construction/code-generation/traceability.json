@@ -1,0 +1,355 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR1.4",
+    "FR1.5",
+    "FR1.6",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR3.1",
+    "FR3.2",
+    "FR3.3",
+    "FR3.4",
+    "FR3.5",
+    "FR3.6",
+    "FR3.7",
+    "FR3.8",
+    "FR3.9",
+    "FR4.1",
+    "FR4.2",
+    "FR4.3",
+    "FR4.4",
+    "FR4.5",
+    "FR5.1",
+    "FR5.2",
+    "FR5.3",
+    "FR5.4",
+    "FR6.1",
+    "FR6.2",
+    "FR6.3",
+    "FR6.4",
+    "FR6.5",
+    "FR7.1",
+    "FR7.2",
+    "FR7.3",
+    "FR7.4",
+    "FR7.5",
+    "FR8.1",
+    "FR8.2",
+    "FR9.1",
+    "FR9.2",
+    "FR9.3",
+    "FR10.1",
+    "FR10.2",
+    "FR10.3",
+    "FR10.4",
+    "FR11.1",
+    "FR11.2",
+    "FR12.1",
+    "FR12.2",
+    "FR13.1",
+    "FR13.2",
+    "FR13.3",
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/InvokeCommandTest.java"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/InvokeCommandTest.java"
+    },
+    {
+      "id": "FR1.3",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/StubConfigCommandTest.java"
+    },
+    {
+      "id": "FR1.4",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/InvokeCommandTest.java"
+    },
+    {
+      "id": "FR1.5",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/StubConfigCommandTest.java"
+    },
+    {
+      "id": "FR1.6",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/CliApplicationTest.java"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/RootCommandTest.java"
+    },
+    {
+      "id": "FR2.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/RootCommandTest.java"
+    },
+    {
+      "id": "FR2.3",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/RootCommandTest.java"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.3",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.4",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.5",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.6",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.7",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.8",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR3.9",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java"
+    },
+    {
+      "id": "FR4.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java"
+    },
+    {
+      "id": "FR4.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java"
+    },
+    {
+      "id": "FR4.3",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java"
+    },
+    {
+      "id": "FR4.4",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java"
+    },
+    {
+      "id": "FR4.5",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java"
+    },
+    {
+      "id": "FR5.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/client/RequestHeaderBuilderTest.java"
+    },
+    {
+      "id": "FR5.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/client/RequestHeaderBuilderTest.java"
+    },
+    {
+      "id": "FR5.3",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/client/RequestHeaderBuilderTest.java"
+    },
+    {
+      "id": "FR5.4",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/client/RequestHeaderBuilderTest.java"
+    },
+    {
+      "id": "FR6.1",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackHttpTest.java"
+    },
+    {
+      "id": "FR6.2",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackHttpTest.java"
+    },
+    {
+      "id": "FR6.3",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackResourceResolverTest.java"
+    },
+    {
+      "id": "FR6.4",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackHttpTest.java"
+    },
+    {
+      "id": "FR6.5",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackHttpTest.java"
+    },
+    {
+      "id": "FR7.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/scan/ScriptFileScannerTest.java"
+    },
+    {
+      "id": "FR7.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/scan/ScriptFileScannerTest.java"
+    },
+    {
+      "id": "FR7.3",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/scan/ScriptFileScannerTest.java"
+    },
+    {
+      "id": "FR7.4",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/scan/ScriptFileScannerTest.java"
+    },
+    {
+      "id": "FR7.5",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/scan/ScriptFileScannerTest.java"
+    },
+    {
+      "id": "FR8.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/RootCommandTest.java"
+    },
+    {
+      "id": "FR8.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/command/RootCommandTest.java"
+    },
+    {
+      "id": "FR9.1",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/BatchResultTest.java"
+    },
+    {
+      "id": "FR9.2",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/BatchResultTest.java"
+    },
+    {
+      "id": "FR9.3",
+      "status": "OK",
+      "target": "client/cli/src/test/java/cherry/testtool/cli/service/BatchResultTest.java"
+    },
+    {
+      "id": "FR10.1",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java"
+    },
+    {
+      "id": "FR10.2",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java"
+    },
+    {
+      "id": "FR10.3",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java"
+    },
+    {
+      "id": "FR10.4",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java"
+    },
+    {
+      "id": "FR11.1",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/GatewayRouteConfigTest.java"
+    },
+    {
+      "id": "FR11.2",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/GatewayRouteConfigBackendDownTest.java"
+    },
+    {
+      "id": "FR12.1",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/WebAuthPropertiesTest.java"
+    },
+    {
+      "id": "FR12.2",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/WebAuthPropertiesTest.java"
+    },
+    {
+      "id": "FR13.1",
+      "status": "OK",
+      "target": "docs/pcl/client/cli/CliCommands.md"
+    },
+    {
+      "id": "FR13.2",
+      "status": "OK",
+      "target": "docs/pcl/README.md"
+    },
+    {
+      "id": "FR13.3",
+      "status": "OK",
+      "target": "docs/pcl/client/webconsole/GatewayRouteConfig.md"
+    },
+    {
+      "id": "NFR1",
+      "status": "Deferred",
+      "target": "対象2モジュールのテストは成功済み。./gradlew build 全体は Build and Test で確認する"
+    },
+    {
+      "id": "NFR2",
+      "status": "N/A",
+      "target": "変更しないことの制約。git diff 7bae0e2..HEAD -- '*/src/main/*' '*build.gradle.kts' が空であることを確認済み"
+    },
+    {
+      "id": "NFR3",
+      "status": "N/A",
+      "target": "補強対象の各テストクラスの件数構成で確認（code-summary.md 参照）。単一ファイルに対応しない横断要件"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "client/webconsole/src/test/java/cherry/testtool/webconsole/GatewayRouteConfigBackendDownTest.java"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "全追加テストに対する横断的な作り方の要件。各テストは対象の挙動が変われば失敗する検証を持つ"
+    }
+  ]
+}

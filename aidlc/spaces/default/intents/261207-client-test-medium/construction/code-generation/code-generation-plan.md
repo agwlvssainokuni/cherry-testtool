@@ -104,7 +104,7 @@
 
 ### Step 13: 成果の記録
 
-- [ ] `code-summary.md` と `traceability.json` を作成する（会話側で実施）。
+- [x] `code-summary.md` と `traceability.json` を作成する（会話側で実施）。
 
 ## 要件と手順の対応
 
