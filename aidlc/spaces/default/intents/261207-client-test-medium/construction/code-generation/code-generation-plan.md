@@ -52,15 +52,15 @@
 
 ### Step 6: cli のコマンド層と `CliApplication` のテスト（API層: CLIの入口）
 
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/command/RootCommandTest.java` に追加する。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/command/RootCommandTest.java` に追加する。
   - FR2.1: サブコマンド未指定・`stubconfig` 単独で、Usage が標準エラーに出て終了コード 2。
   - FR2.2: `--url` 省略時に接続先が `http://localhost:8080`。
   - FR2.3: 共通オプションをサブコマンドの後ろに指定しても、サービスに渡る値に反映される。
   - FR8.1・FR8.2: APIキーが空白のみ、APIキーヘッダ名の変更。
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/command/InvokeCommandTest.java` を新設する（FR1.1、FR1.2、FR1.4、FR1.5）。
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/command/StubConfigCommandTest.java` を新設する（`register`・`clear`・`show` について FR1.3、FR1.4、FR1.5）。
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/CliApplicationTest.java` を新設する（FR1.6）。`CliApplication` のコンストラクタに `RootCommand` とカスタムの `IFactory` を渡し、`run(...)` 後の `getExitCode()` を検証する（Spring コンテキストは起動しない）。
-- [ ] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.command.*' --tests 'cherry.testtool.cli.CliApplicationTest'` を実行し、成功を確認する。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/command/InvokeCommandTest.java` を新設する（FR1.1、FR1.2、FR1.4、FR1.5）。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/command/StubConfigCommandTest.java` を新設する（`register`・`clear`・`show` について FR1.3、FR1.4、FR1.5）。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/CliApplicationTest.java` を新設する（FR1.6）。`CliApplication` のコンストラクタに `RootCommand` とカスタムの `IFactory` を渡し、`run(...)` 後の `getExitCode()` を検証する（Spring コンテキストは起動しない）。
+- [x] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.command.*' --tests 'cherry.testtool.cli.CliApplicationTest'` を実行し、成功を確認する。
 
 ### Step 7: webconsole `WebAuthProperties` のテスト（データモデル層）
 
