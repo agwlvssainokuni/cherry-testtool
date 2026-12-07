@@ -17,17 +17,23 @@
 package cherry.testtool.cli.scan;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
  * {@link ScriptFileScanner}のディレクトリ再帰走査・ソート順(BR1)、
@@ -90,6 +96,67 @@ class ScriptFileScannerTest {
         var entry = findByFileName(entries, "toBeStubbed2.bad.js");
         assertThat(entry.methodName(), is("toBeStubbed2"));
         assertThat(entry.methodIndex(), is(-1));
+    }
+
+    @Test
+    void testScan_DirectoryNotFound_ThrowsIOException(@TempDir Path tempDir) {
+        var missing = tempDir.resolve("not-exist");
+
+        var ex = assertThrows(IOException.class, () -> scanner.scan(missing));
+
+        assertThat(ex, instanceOf(NoSuchFileException.class));
+    }
+
+    @Test
+    void testScan_NoJsFiles_ReturnsEmptyList(@TempDir Path tempDir) throws IOException {
+        var classDir = Files.createDirectory(tempDir.resolve("cherry.testtool.demo.SampleService"));
+        Files.writeString(classDir.resolve("notes.txt"), "not a script");
+        Files.writeString(classDir.resolve("script.json"), "{}");
+
+        var entries = scanner.scan(tempDir);
+
+        assertThat(entries, is(empty()));
+    }
+
+    @Test
+    void testScan_TwoOrMoreDotsInFileName_MethodIndexIsSentinelMinusOne(@TempDir Path tempDir) throws IOException {
+        var classDir = Files.createDirectory(tempDir.resolve("cherry.testtool.demo.SampleService"));
+        Files.writeString(classDir.resolve("toBeStubbed1.1.2.js"), "1");
+
+        var entries = scanner.scan(tempDir);
+
+        assertThat(entries, hasSize(1));
+        assertThat(entries.getFirst().methodName(), is("toBeStubbed1"));
+        assertThat(entries.getFirst().methodIndex(), is(-1));
+    }
+
+    @Test
+    void testScan_NegativeNumericSuffix_MethodIndexIsMinusOne(@TempDir Path tempDir) throws IOException {
+        var classDir = Files.createDirectory(tempDir.resolve("cherry.testtool.demo.SampleService"));
+        Files.writeString(classDir.resolve("toBeStubbed1.-1.js"), "1");
+
+        var entries = scanner.scan(tempDir);
+
+        assertThat(entries, hasSize(1));
+        assertThat(entries.getFirst().methodName(), is("toBeStubbed1"));
+        assertThat(entries.getFirst().methodIndex(), is(-1));
+    }
+
+    /**
+     * クラス名ディレクトリの下にさらに階層がある場合、className は「直接の親ディレクトリ名」になる
+     * (今の挙動の固定。クラス名ディレクトリ名にはならない)。
+     */
+    @Test
+    void testScan_NestedUnderClassDirectory_ClassNameIsDirectParentName(@TempDir Path tempDir) throws IOException {
+        var subDir = Files.createDirectories(tempDir.resolve("cherry.testtool.demo.SampleService").resolve("sub"));
+        Files.writeString(subDir.resolve("toBeStubbed1.js"), "1");
+
+        var entries = scanner.scan(tempDir);
+
+        assertThat(entries, hasSize(1));
+        assertThat(entries.getFirst().className(), is("sub"));
+        assertThat(entries.getFirst().methodName(), is("toBeStubbed1"));
+        assertThat(entries.getFirst().filePath(), is(subDir.resolve("toBeStubbed1.js")));
     }
 
     private ScriptFileEntry findByFileName(List<ScriptFileEntry> entries, String fileName) {

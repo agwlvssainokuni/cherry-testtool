@@ -18,11 +18,13 @@ package cherry.testtool.cli.client;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 /**
@@ -73,6 +75,50 @@ class RequestHeaderBuilderTest {
         var headers = RequestHeaderBuilder.build(null, List.of("foo"));
 
         assertThat(headers.getFirst("foo"), is(""));
+    }
+
+    @Test
+    void testBuild_HeaderValueContainsColon_SplitAtFirstColon() {
+        var headers = RequestHeaderBuilder.build(null, List.of("X-Url: http://a:8080"));
+
+        assertThat(headers.get("X-Url"), is(List.of("http://a:8080")));
+        assertThat(headers.size(), is(1));
+    }
+
+    @Test
+    void testBuild_SameHeaderNameRepeated_AllValuesKept() {
+        var headers = RequestHeaderBuilder.build(null, List.of("X-Multi: first", "X-Multi: second"));
+
+        assertThat(headers.get("X-Multi"), is(List.of("first", "second")));
+    }
+
+    @Test
+    void testBuild_EmptyBasicAuth_NoAuthorizationHeader() {
+        var headers = RequestHeaderBuilder.build("", List.of());
+
+        assertThat(headers.getFirst("Authorization"), nullValue());
+        assertThat(headers.isEmpty(), is(true));
+    }
+
+    @Test
+    void testBuild_BlankBasicAuth_NoAuthorizationHeader() {
+        var headers = RequestHeaderBuilder.build("   ", List.of("X-One: 1"));
+
+        assertThat(headers.getFirst("Authorization"), nullValue());
+        assertThat(headers.getFirst("X-One"), is("1"));
+    }
+
+    @Test
+    void testBuild_NonAsciiBasicAuth_EncodedAsUtf8() {
+        var credentials = "ユーザー:パスワード";
+
+        var headers = RequestHeaderBuilder.build(credentials, List.of());
+
+        var expected = "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+        assertThat(headers.getFirst("Authorization"), is(expected));
+        // ISO-8859-1でエンコードした場合(非ASCII文字が'?'に置き換わる)とは一致しないこと。
+        var latin1 = "Basic " + Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.ISO_8859_1));
+        assertThat(headers.getFirst("Authorization"), is(not(latin1)));
     }
 
 }

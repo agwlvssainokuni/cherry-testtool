@@ -20,22 +20,22 @@
 
 ### Step 1: 構成の確認（本体変更なし）
 
-- [ ] 対象モジュール（`:client:cli`、`:client:webconsole`）のテスト構成と、変更しないこと（各 `src/main`）を確認する。
+- [x] 対象モジュール（`:client:cli`、`:client:webconsole`）のテスト構成と、変更しないこと（各 `src/main`）を確認する。
   - 追跡: NFR2、C1
 
 ### Step 2: テストランナーの確認とベースライン実行
 
-- [ ] 既存のテストランナーが動くことを確認し、補強前のベースラインを記録する。
+- [x] 既存のテストランナーが動くことを確認し、補強前のベースラインを記録する。
   - コマンド: `./gradlew :client:cli:test :client:webconsole:test --rerun`
   - 記録: テスト件数・成功・失敗・スキップ（`code-summary.md` に記載）。
   - 追跡: NFR1、NFR4
 
 ### Step 3: cli のモデル・ユーティリティ層のテスト（データモデル層）
 
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/service/BatchResultTest.java` を新設する（FR9.1〜FR9.3）。
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/client/RequestHeaderBuilderTest.java` に追加する（FR5.1〜FR5.4）。
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/scan/ScriptFileScannerTest.java` に追加する（FR7.1〜FR7.5）。ディレクトリ構成が必要なケースは `@TempDir` で作る。
-- [ ] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.BatchResultTest' --tests 'cherry.testtool.cli.client.RequestHeaderBuilderTest' --tests 'cherry.testtool.cli.scan.ScriptFileScannerTest'` を実行し、成功を確認する。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/service/BatchResultTest.java` を新設する（FR9.1〜FR9.3）。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/client/RequestHeaderBuilderTest.java` に追加する（FR5.1〜FR5.4）。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/scan/ScriptFileScannerTest.java` に追加する（FR7.1〜FR7.5）。ディレクトリ構成が必要なケースは `@TempDir` で作る。
+- [x] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.BatchResultTest' --tests 'cherry.testtool.cli.client.RequestHeaderBuilderTest' --tests 'cherry.testtool.cli.scan.ScriptFileScannerTest'` を実行し、成功を確認する。
 
 ### Step 4: cli `InvokeService` の異常系テスト（業務ロジック層）
 
