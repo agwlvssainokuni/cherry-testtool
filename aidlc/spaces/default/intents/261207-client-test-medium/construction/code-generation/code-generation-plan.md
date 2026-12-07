@@ -64,8 +64,8 @@
 
 ### Step 7: webconsole `WebAuthProperties` のテスト（データモデル層）
 
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebAuthPropertiesTest.java` を新設する（FR12.1、FR12.2）。
-- [ ] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.WebAuthPropertiesTest'` を実行し、成功を確認する。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebAuthPropertiesTest.java` を新設する（FR12.1、FR12.2）。
+- [x] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.WebAuthPropertiesTest'` を実行し、成功を確認する。
 
 ### Step 8: webconsole SPA 配信の HTTP 経由テスト（API層）
 
