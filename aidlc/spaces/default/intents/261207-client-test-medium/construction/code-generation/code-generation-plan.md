@@ -47,8 +47,8 @@
 
 ### Step 5: cli `StubConfigService` の残りのテスト（業務ロジック層）
 
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java` に追加する（FR4.1〜FR4.5）。テスト用リソースは Step 4 と同じ方針。
-- [ ] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.StubConfigServiceTest'` を実行し、成功を確認する。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/service/StubConfigServiceTest.java` に追加する（FR4.1〜FR4.5）。テスト用リソースは Step 4 と同じ方針。
+- [x] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.StubConfigServiceTest'` を実行し、成功を確認する。
 
 ### Step 6: cli のコマンド層と `CliApplication` のテスト（API層: CLIの入口）
 
