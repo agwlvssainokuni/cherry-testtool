@@ -38,9 +38,15 @@ import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -136,6 +142,54 @@ class WebSecurityConfigAuthEnabledTest {
     void testWrongPassword_Returns401() throws Exception {
         mockMvc.perform(get("/").header("Authorization", basicAuthHeader("testuser", "wrongpass")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testUnknownUser_Returns401() throws Exception {
+        mockMvc.perform(get("/").header("Authorization", basicAuthHeader("nosuchuser", "testpass")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testOtherUsersPassword_Returns401() throws Exception {
+        mockMvc.perform(get("/").header("Authorization", basicAuthHeader("testuser", "secondpass")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void testUnauthorized_ReturnsWwwAuthenticateBasic() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", startsWith("Basic ")));
+        mockMvc.perform(get("/").header("Authorization", basicAuthHeader("testuser", "wrongpass")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", startsWith("Basic ")));
+    }
+
+    /**
+     * STATELESSのため、認証に成功してもセッションを作らず、{@code JSESSIONID}のCookieも発行しない。
+     */
+    @Test
+    void testAuthenticated_NoSessionCreated() throws Exception {
+        var result = mockMvc.perform(get("/").header("Authorization", basicAuthHeader("testuser", "testpass")))
+                .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("JSESSIONID"))
+                .andExpect(header().doesNotExist("Set-Cookie"))
+                .andReturn();
+
+        assertThat(result.getRequest().getSession(false), is(nullValue()));
+    }
+
+    @Test
+    void testAuthenticatedTesttoolPath_NoSessionCreated() throws Exception {
+        var result = mockMvc.perform(post("/testtool/invoker/invoke")
+                        .header("Authorization", basicAuthHeader("seconduser", "secondpass")))
+                .andExpect(status().isOk())
+                .andExpect(cookie().doesNotExist("JSESSIONID"))
+                .andExpect(header().doesNotExist("Set-Cookie"))
+                .andReturn();
+
+        assertThat(result.getRequest().getSession(false), is(nullValue()));
     }
 
     private String basicAuthHeader(String username, String password) {

@@ -79,8 +79,8 @@
 
 ### Step 9: webconsole `WebSecurityConfig` の残りのテスト（設定・セキュリティ層）
 
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java` に追加する（FR10.1〜FR10.4）。
-- [ ] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.WebSecurityConfigAuthEnabledTest'` を実行し、成功を確認する。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/WebSecurityConfigAuthEnabledTest.java` に追加する（FR10.1〜FR10.4）。
+- [x] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.WebSecurityConfigAuthEnabledTest'` を実行し、成功を確認する。
 
 ### Step 10: webconsole `GatewayRouteConfig` の残りのテスト（API層）
 
