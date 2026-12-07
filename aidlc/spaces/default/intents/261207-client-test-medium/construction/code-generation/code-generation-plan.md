@@ -39,11 +39,11 @@
 
 ### Step 4: cli `InvokeService` の異常系テスト（業務ロジック層）
 
-- [ ] `client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java` に追加する（FR3.1〜FR3.9）。
+- [x] `client/cli/src/test/java/cherry/testtool/cli/service/InvokeServiceTest.java` に追加する（FR3.1〜FR3.9）。
   - 構成: 既存の `MockRestServiceServer` 方式を使う。送信パラメータは `StubConfigServiceTest` と同じく、クエリ値を URL デコードして照合する。
   - テスト用リソース: 複数ディレクトリ、methodIndex 不正（`name.bad.js`）のファイルが必要なケースは、`client/cli/src/test/resources/invokeservice/` の下に新しいディレクトリを追加するか、`@TempDir` で作る（既存テストが使うディレクトリの内容は変えない）。
   - 標準出力の検証（FR3.8）は `System.setOut` を差し替え、`finally` で元に戻す（既存の `StubConfigServiceTest` と同じ）。
-- [ ] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.InvokeServiceTest'` を実行し、成功を確認する。
+- [x] `./gradlew :client:cli:test --tests 'cherry.testtool.cli.service.InvokeServiceTest'` を実行し、成功を確認する。
 
 ### Step 5: cli `StubConfigService` の残りのテスト（業務ロジック層）
 
