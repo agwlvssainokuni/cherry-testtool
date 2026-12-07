@@ -96,11 +96,11 @@
 
 ### Step 12: PCL の更新（ドキュメント）
 
-- [ ] FR13.1: 追加・変更したテストを各PCLに反映する。
+- [x] FR13.1: 追加・変更したテストを各PCLに反映する。
   - 既存: `docs/pcl/client/cli/{RequestHeaderBuilder,RootCommand,ScriptFileScanner,InvokeService,StubConfigService}.md`、`docs/pcl/client/webconsole/{SpaFallbackResourceResolver,WebSecurityConfig,GatewayRouteConfig}.md`
   - 新設: `docs/pcl/client/cli/CliCommands.md`（`InvokeCommand`・`StubConfig*Command`・`CliApplication`）、`docs/pcl/client/cli/BatchResult.md`、`docs/pcl/client/webconsole/WebAuthProperties.md`
-- [ ] FR13.2: `docs/pcl/README.md`、`docs/pcl/client/cli/README.md`、`docs/pcl/client/webconsole/README.md` を補強後の状態に更新する。
-- [ ] FR13.3: 本体を変えずにテストで固定した挙動（FR3.9、FR4.5、FR7.5、FR11.2 など）を、PCLの要確認事項に記録する。
+- [x] FR13.2: `docs/pcl/README.md`、`docs/pcl/client/cli/README.md`、`docs/pcl/client/webconsole/README.md` を補強後の状態に更新する。
+- [x] FR13.3: 本体を変えずにテストで固定した挙動（FR3.9、FR4.5、FR7.5、FR11.2 など）を、PCLの要確認事項に記録する。
 
 ### Step 13: 成果の記録
 
