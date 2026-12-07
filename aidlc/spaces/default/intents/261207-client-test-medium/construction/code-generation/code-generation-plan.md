@@ -91,8 +91,8 @@
 
 ### Step 11: 対象モジュールのテスト全体の実行
 
-- [ ] `./gradlew :client:cli:test :client:webconsole:test --rerun` を実行し、Step 2 のベースラインと比べて既存テストを含めすべて成功していることを確認する（NFR1）。
-- [ ] 補強対象の各クラスで、正常系1件以上と異常系・境界2件以上がそろっていることを確認する（NFR3）。
+- [x] `./gradlew :client:cli:test :client:webconsole:test --rerun` を実行し、Step 2 のベースラインと比べて既存テストを含めすべて成功していることを確認する（NFR1）。
+- [x] 補強対象の各クラスで、正常系1件以上と異常系・境界2件以上がそろっていることを確認する（NFR3）。
 
 ### Step 12: PCL の更新（ドキュメント）
 
