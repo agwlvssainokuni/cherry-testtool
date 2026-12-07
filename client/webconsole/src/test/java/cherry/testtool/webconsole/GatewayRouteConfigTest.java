@@ -18,6 +18,7 @@ package cherry.testtool.webconsole;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -29,7 +30,13 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.client.ResourceAccessException;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ConnectException;
+import java.net.ServerSocket;
+import java.time.Duration;
 import java.util.List;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
@@ -43,6 +50,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -198,6 +208,80 @@ class GatewayRouteConfigTest {
             var header = requests.getFirst().getHeaders().getHeader(API_KEY_HEADER);
             assertFalse(header == null || !header.isPresent(), "API key header is not sent to backend");
             return header.values();
+        }
+    }
+
+    /**
+     * {@code cherry.testtool.web.api-key-header}でAPIキーのヘッダ名を変更した場合の検証。
+     */
+    @Nested
+    @TestPropertySource(properties = {
+            "cherry.testtool.web.api-key=test-api-key",
+            "cherry.testtool.web.api-key-header=" + ApiKeyHeaderRenamed.RENAMED_HEADER,
+    })
+    class ApiKeyHeaderRenamed {
+
+        static final String RENAMED_HEADER = "X-Custom-Api-Key";
+
+        @Test
+        void testApiKeyHeader_SentWithConfiguredName_DefaultNameNotSent() throws Exception {
+            mockMvc.perform(post("/testtool/invoker/invoke"))
+                    .andExpect(status().isOk());
+
+            BACKEND.verify(1, postRequestedFor(urlPathEqualTo("/testtool/invoker/invoke"))
+                    .withHeader(RENAMED_HEADER, equalTo("test-api-key"))
+                    .withoutHeader(API_KEY_HEADER));
+        }
+
+        @Test
+        void testApiKeyHeader_ClientValueForRenamedHeaderOverwritten() throws Exception {
+            mockMvc.perform(post("/testtool/invoker/invoke").header(RENAMED_HEADER, "client-supplied-key"))
+                    .andExpect(status().isOk());
+
+            List<LoggedRequest> requests = BACKEND.findAll(postRequestedFor(urlPathEqualTo("/testtool/invoker/invoke")));
+            assertEquals(1, requests.size());
+            assertEquals(List.of("test-api-key"), requests.getFirst().getHeaders().getHeader(RENAMED_HEADER).values());
+            assertFalse(requests.getFirst().getHeaders().getHeader(API_KEY_HEADER).isPresent());
+        }
+    }
+
+    /**
+     * backendが停止している(接続先のポートで誰も待ち受けていない)場合の検証。今の挙動をそのまま期待値として固定する。
+     * <p>
+     * 外側の{@code backend.uri}(WireMock)を、このネストクラスの{@link DynamicPropertySource}で
+     * 使われていないポートへ向け直す。
+     * <p>
+     * gatewayは接続エラーを応答に変換せず、{@code ResourceAccessException}({@code ConnectException}が原因)を
+     * そのまま送出する。{@code MockMvc}はサーブレットコンテナのエラー処理(/errorへのディスパッチ)を行わないため、
+     * ここでは例外の連鎖を確認する。実際のHTTPステータスは、組込みサーバを起動する
+     * {@link GatewayRouteConfigBackendDownTest}で確認する。
+     */
+    @Nested
+    class BackendDown {
+
+        private static final String UNUSED_BACKEND_URI = "http://localhost:" + findUnusedPort();
+
+        @DynamicPropertySource
+        static void unusedBackendProperties(DynamicPropertyRegistry registry) {
+            registry.add("backend.uri", () -> UNUSED_BACKEND_URI);
+        }
+
+        private static int findUnusedPort() {
+            try (var socket = new ServerSocket(0)) {
+                return socket.getLocalPort();
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
+
+        @Test
+        void testBackendDown_ConnectionErrorPropagated_WithoutLongWait() {
+            var ex = assertTimeoutPreemptively(Duration.ofSeconds(10), () ->
+                    assertThrows(ServletException.class, () -> mockMvc.perform(post("/testtool/invoker/invoke"))));
+
+            assertInstanceOf(ResourceAccessException.class, ex.getCause());
+            assertInstanceOf(ConnectException.class, ex.getCause().getCause());
+            BACKEND.verify(0, anyRequestedFor(anyUrl()));
         }
     }
 

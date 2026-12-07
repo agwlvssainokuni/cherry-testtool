@@ -84,10 +84,10 @@
 
 ### Step 10: webconsole `GatewayRouteConfig` の残りのテスト（API層）
 
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/GatewayRouteConfigTest.java` に追加する。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/GatewayRouteConfigTest.java` に追加する。
   - FR11.1: APIキーヘッダ名を変更した設定（ネストクラスまたは別クラス）で、その名前のヘッダで設定値が届き、既定名のヘッダは付かない。
   - FR11.2: backend が停止している状態（接続先を使われていないポートに向ける）で、今の応答を確かめて期待値にする（5xx 系であることも確認）。接続待ちで長時間止まらないことも確認する。
-- [ ] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.GatewayRouteConfigTest'` を実行し、成功を確認する。
+- [x] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.GatewayRouteConfigTest'` を実行し、成功を確認する。
 
 ### Step 11: 対象モジュールのテスト全体の実行
 
