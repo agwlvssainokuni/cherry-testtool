@@ -17,10 +17,14 @@
 package cherry.testtool.webconsole;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.is;
@@ -48,6 +52,40 @@ class SpaFallbackResourceResolverTest {
         var result = resolver.getResource("no/such/path", location);
         assertThat(result.exists(), is(true));
         assertThat(result.getFilename(), is("index.html"));
+    }
+
+    /**
+     * 存在するが読めないリソース(クラスパス上のディレクトリ)を要求すると、index.htmlにフォールバックする。
+     */
+    @Test
+    void testDirectoryOnClasspath_ExistsButNotReadable_FallsBackToIndexHtml() throws IOException {
+        var location = new ClassPathResource("spa-fallback-fixture/");
+        // 前提: 要求先はディレクトリとして存在し、読めない(isReadable=false)。
+        var requested = location.createRelative("subdir");
+        assertThat(requested.exists(), is(true));
+        assertThat(requested.isReadable(), is(false));
+
+        Resource result = resolver.getResource("subdir", location);
+
+        assertThat(result.getFilename(), is("index.html"));
+        assertThat(result.isReadable(), is(true));
+    }
+
+    /**
+     * 存在するが読めないリソース(ファイルシステム上のディレクトリ)を要求すると、index.htmlにフォールバックする。
+     */
+    @Test
+    void testDirectoryOnFileSystem_ExistsButNotReadable_FallsBackToIndexHtml(@TempDir Path tempDir) throws IOException {
+        Files.createDirectory(tempDir.resolve("assets"));
+        var location = new FileSystemResource(tempDir.toString() + "/");
+        var requested = location.createRelative("assets");
+        assertThat(requested.exists(), is(true));
+        assertThat(requested.isReadable(), is(false));
+
+        Resource result = resolver.getResource("assets", location);
+
+        assertThat(result.getFilename(), is("index.html"));
+        assertThat(result, is(new ClassPathResource("/static/index.html")));
     }
 
 }

@@ -69,13 +69,13 @@
 
 ### Step 8: webconsole SPA 配信の HTTP 経由テスト（API層）
 
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackResourceResolverTest.java` に、読めないリソースのフォールバックを追加する（FR6.3）。
-- [ ] `client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackHttpTest.java` を新設する（`@SpringBootTest` + `@AutoConfigureMockMvc`、認証ユーザー未設定）。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackResourceResolverTest.java` に、読めないリソースのフォールバックを追加する（FR6.3）。
+- [x] `client/webconsole/src/test/java/cherry/testtool/webconsole/SpaFallbackHttpTest.java` を新設する（`@SpringBootTest` + `@AutoConfigureMockMvc`、認証ユーザー未設定）。
   - FR6.1: SPA のルート（例: `/stubconfig`）で `src/test/resources/static/index.html` の内容が返る。
   - FR6.2: 存在する静的リソースが返る（必要ならテスト用の静的リソースを `src/test/resources/static/` に追加する）。
   - FR6.4: `/../application.yml`、`/%2e%2e/application.yml` などで `application.yml` の内容が返らない（ステータスと本文で確認。今の挙動を固定）。
   - FR6.5: `/testtool/**` は SPA のフォールバックにならない（backend は WireMock で立て、index.html が返らないことを確認）。
-- [ ] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.SpaFallback*'` を実行し、成功を確認する。
+- [x] `./gradlew :client:webconsole:test --tests 'cherry.testtool.webconsole.SpaFallback*'` を実行し、成功を確認する。
 
 ### Step 9: webconsole `WebSecurityConfig` の残りのテスト（設定・セキュリティ層）
 
